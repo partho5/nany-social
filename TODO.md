@@ -53,3 +53,10 @@ Tasks:
 - [x] On that page, highlight "My Apps"
 - [x] Test and rebuild
 - [x] Signed out: highlight "Login" as a "your turn" step
+
+## Phase 6: platform picker and default app name
+- [x] Config file with `appName = 'Nany Social'` and the app name wording
+- [x] First screen: Nany logo and the platforms with icons; Facebook active, others "Coming soon"
+- [x] Choosing a platform starts its guide; a back button returns to the list
+- [x] Facebook app name pre-filled, fitted to Facebook's 30-character limit
+- [x] Test and rebuild

@@ -1,5 +1,6 @@
 // Facebook steps. Selectors are hard-coded on purpose until the flow is
 // confirmed to work; see docs/facebook-flow.md for what was observed.
+import { suggestedAppName } from '@/lib/config'
 import { button, enabled, field, labelled, labelledStart, nearby, norm, pageHas, textElement } from './dom'
 import type { PageContext, PlatformGuide, Step } from './types'
 
@@ -12,6 +13,8 @@ const CREATE = 1
 const ALLOW = 2
 const CONNECT = 3
 const KEYS = 4
+
+const NAME_LIMIT = 30
 
 const appUrl = (id: string, path: string) => `${ORIGIN}/apps/${id}/${path}`
 
@@ -60,11 +63,11 @@ function creationStep(): Step {
         part: CREATE,
         kind: 'type',
         title: 'Name your app',
-        instruction: 'Type a name for your app in the highlighted box.',
-        note: 'Any name up to 30 characters. Avoid words like "Facebook" or "FB".',
+        instruction: 'Give your app a name. We suggested one, and you can change it.',
+        note: `Up to ${NAME_LIMIT} characters. Avoid words like "Facebook" or "FB".`,
         target: name,
         field: name,
-        fill: { label: 'App name' }
+        fill: { label: 'App name', suggested: suggestedAppName(NAME_LIMIT), maxLength: NAME_LIMIT }
       }
     }
     return click('details-next', CREATE, 'Continue', 'Check the email address, then click Next.', next)
@@ -258,6 +261,7 @@ function resolve(page: PageContext): Step {
 export const facebook: PlatformGuide = {
   name: 'Facebook',
   startUrl: `${ORIGIN}/`,
+  isLoginPage: (url) => url.hostname === 'www.facebook.com' && url.pathname.startsWith('/login'),
   parts: ['Create the app', 'Allow posting', 'Connect to Nany', 'Get your keys'],
   resolve
 }

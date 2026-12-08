@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'wxt'
+import { config } from './lib/config'
 
 const rootDir = fileURLToPath(new URL('.', import.meta.url))
 
@@ -14,7 +15,7 @@ export default defineConfig({
     plugins: [tailwindcss()],
   }),
   manifest: ({ browser }) => ({
-    name: 'Nany Social',
+    name: config.appName,
     permissions: browser === 'firefox' ? [] : ['sidePanel'],
     ...(browser !== 'firefox' && {
       side_panel: {
@@ -23,7 +24,7 @@ export default defineConfig({
     }),
     host_permissions: ['*://developers.facebook.com/*', '*://www.facebook.com/*'],
     action: {
-      default_title: 'Open Nany Social',
+      default_title: `Open ${config.appName}`,
     },
   }),
 })

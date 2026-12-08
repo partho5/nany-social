@@ -44,7 +44,9 @@ export default defineContentScript({
         // While something must be copied in the panel, only the panel glows.
         const copying = step.copyFirst?.some((key) => !message.copied.includes(key))
         const tag = step.fill?.pressEnter ? 'Paste here, then press Enter' : step.copyFirst && step.fill ? 'Paste here' : TAGS[step.kind]
-        highlighter.show(step.id, copying ? undefined : step.target, tag)
+        // The same when the panel holds a ready-made value to fill in.
+        const inPanel = copying || step.fill?.suggested !== undefined
+        highlighter.show(step.id, inPanel ? undefined : step.target, tag)
         const { target: _target, field: _field, ...view } = step
         sendResponse(view satisfies StepView)
       } else if (message.type === 'guide:fill' && step.field && step.fill) {

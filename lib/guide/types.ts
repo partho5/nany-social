@@ -11,7 +11,14 @@ export interface StepView {
   /** 'manual' steps are done by the user alone; the guide only waits. */
   kind: 'click' | 'type' | 'manual' | 'info'
   /** What to type. Without `value`, the user chooses it in the side panel. */
-  fill?: { label: string; value?: string; pressEnter?: boolean }
+  fill?: {
+    label: string
+    value?: string
+    /** Pre-filled in the side panel, where the user may change it. */
+    suggested?: string
+    maxLength?: number
+    pressEnter?: boolean
+  }
   /** Shortcuts the side panel offers as buttons. */
   links?: { label: string; url: string }[]
   keys?: { appId: string; secret?: string }
@@ -38,6 +45,8 @@ export interface PageContext {
 export interface PlatformGuide {
   name: string
   startUrl: string
+  /** A sign-in page outside the guide's own site. */
+  isLoginPage: (url: URL) => boolean
   parts: string[]
   resolve: (page: PageContext) => Step
 }

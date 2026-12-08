@@ -1,0 +1,28 @@
+// The platforms on the first screen. A platform becomes available by giving it
+// a `guide`; it also needs its own content script (see facebook.content.ts).
+import { siFacebook, siInstagram, siTiktok, siX, siYoutube } from 'simple-icons'
+import { facebook } from '@/lib/guide/facebook'
+import type { PlatformGuide } from '@/lib/guide/types'
+
+export interface Platform {
+  name: string
+  color: string
+  /** SVG path on a 24x24 canvas; without one the first letters are shown. */
+  icon?: string
+  guide?: PlatformGuide
+}
+
+const brand = (name: string, { hex, path }: { hex: string; path: string }): Platform => ({
+  name,
+  color: `#${hex}`,
+  icon: path
+})
+
+export const platforms: Platform[] = [
+  { ...brand('Facebook', siFacebook), guide: facebook },
+  brand('Instagram', siInstagram),
+  brand('YouTube', siYoutube),
+  { name: 'LinkedIn', color: '#0A66C2' },
+  brand('X', siX),
+  brand('TikTok', siTiktok)
+]
