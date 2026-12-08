@@ -1,30 +1,58 @@
 # Nany Social
 
-Browser side panel that guides you through creating developer accounts on social platforms and finding their API key pages.
+A Chrome extension that walks non-technical people through getting the API credentials needed to
+auto-publish to social platforms. A side panel gives one instruction at a time, the button to press
+lights up on the platform's own page, and the extension does the steps that involve no decision.
 
-Stack: WXT, React, TypeScript, Tailwind CSS 4, shadcn/ui.
+**Status:** Facebook works end to end on test pages and is being tried on the real site.
+Instagram, YouTube, LinkedIn, X and TikTok are listed as "Coming soon".
 
-## Code
+## What a user does
 
-- `lib/guide/types.ts`: the step structure shared by all platforms.
-- `lib/guide/facebook.ts`: Facebook steps and selectors.
-- `lib/guide/dom.ts`, `lib/guide/highlight.ts`: finding, filling and highlighting elements.
-- `lib/guide/auto.ts`: when the guide does a step itself ("Click for me").
-- `lib/config.ts`: product name and the suggested app name.
-- `lib/platforms.ts`: the platforms on the first screen.
-- `docs/facebook-flow.md`: the screens as observed.
+1. Click the Nany Social icon and choose **Facebook**.
+2. Follow the panel. **Blue "Clicking…"** means the extension is acting.
+   **Pink "Your turn: click here"** means you are.
+3. At the end, copy the **App ID** and **App Secret** from the panel.
 
-## Run
+The user always handles login, passwords, checking the app name, and copying the keys.
+The app is created automatically only after they tick that they accept Meta's terms.
+
+## Privacy
+
+- Nothing is saved to disk and nothing is sent to any server. Keys are held in the side panel's
+  memory until it is closed.
+- The extension never reads or types passwords.
+- It runs only on `developers.facebook.com`; `www.facebook.com` access is used to notice the login page.
+
+## Install from source
+
+Needs Node.js 22 or later.
 
 ```bash
 corepack pnpm install
-corepack pnpm dev      # development with reload
-corepack pnpm build    # output in .output/chrome-mv3
-corepack pnpm compile  # type check
+corepack pnpm build        # output in .output/chrome-mv3
 ```
 
-To load a build: open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and select `.output/chrome-mv3`.
+Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select
+`.output/chrome-mv3` (a hidden folder; press Ctrl+H in the file chooser on Linux).
+After a rebuild, reload the extension, refresh the Facebook tab and reopen the side panel.
 
-## Credits
+## Development
 
-Started from [create-sidepanel-extension](https://github.com/evanlong-me/create-sidepanel-extension) (MIT, see `LICENSE`), commit `ae8b79d`.
+```bash
+corepack pnpm dev          # development build with reload
+corepack pnpm compile      # type check
+corepack pnpm test         # build, then run both browser tests
+```
+
+The tests need Playwright's Chromium (`npx playwright install chromium`).
+
+Stack: [WXT](https://wxt.dev), React, TypeScript, Tailwind CSS 4, shadcn/ui.
+
+Before changing anything, read [AGENTS.md](AGENTS.md): the product philosophy, how the code works,
+what is verified and what is not.
+
+## Credits and license
+
+MIT, see `LICENSE`. Started from
+[create-sidepanel-extension](https://github.com/evanlong-me/create-sidepanel-extension), commit `ae8b79d`.

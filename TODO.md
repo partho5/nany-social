@@ -86,3 +86,12 @@ Decisions: on by default with a "Click for me" switch; the user keeps login, pas
 - [x] Final "Create app" stays with the user; say that clicking it accepts Meta's terms
 - [x] Test and rebuild
 - [x] Tick box "I accept Meta's terms, create the app for me" (off until ticked); then click the final "Create app" after 3 seconds with Stop
+
+## Phase 11: documentation
+- [x] Move the browser tests into `test/` so they survive (`pnpm test`)
+- [x] Rewrite `README.md`
+- [x] `AGENTS.md` for future AI agents: philosophy first, then what has been done
+
+## Phase 12: publish on GitHub
+- [ ] Check files and history for credentials and personal details
+- [ ] Create public repository `nany-social` and push `main`

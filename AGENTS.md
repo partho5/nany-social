@@ -1,0 +1,126 @@
+# Handoff notes for AI agents
+
+Read this before changing anything. Written 2026-12-08.
+
+## 1. Philosophy
+
+**Creating social media API credentials is very hard for non-technical people. Remove the effort.**
+They should never have to search a page for the right button.
+
+The rules that follow from this, all set or approved by the owner:
+
+1. **Do it for them when there is nothing to decide.** Otherwise tell them exactly what to do.
+2. **Say clearly who acts.** Blue "Clicking…" is the extension. Pink "Your turn: click here" is the user.
+   Never leave them waiting and unsure which it is.
+3. **One thing glows at a time**, on the platform page or in the side panel.
+4. **Never a dead end.** If an automatic action fails, or a button cannot be found, fall back to
+   highlighting and written instructions. No repeated retries.
+5. **No promise of full automation.** Where the user must act (login, password), just say so plainly.
+   The owner does not want discussion of these limits; discuss how much effort can be removed.
+6. **Agreements stay the user's.** The final "Create app" accepts Meta's terms, so it is automatic only
+   after the user ticks that they accept them.
+7. **Plain words.** Instructions name what the user can see, never technical terms.
+8. **Same experience on every platform**: each step says what to do, what to highlight, what to type,
+   and an optional extra note.
+
+### Working with the owner
+
+- The owner decides and discusses; the agent does all the hands-on work (setup, build, test).
+- Write the plan in `TODO.md` before writing code, then tick tasks off.
+- Do not ask for permission to continue when the next step serves the stated goal. Bring only real
+  decisions, worded as what the user will experience, each with a recommended default.
+- Keep answers short.
+
+## 2. What has been done
+
+| Step | Result |
+|---|---|
+| Setup | WXT + React + TypeScript side panel, from the `create-sidepanel-extension` template; sample code removed |
+| Research | Facebook flow walked on a real developer account, recorded in `docs/facebook-flow.md` |
+| Guide | Side panel steps and a pulsing highlight that scrolls into view |
+| One glow | Panel buttons (Copy, Next links) glow when they are the next action |
+| Branding | Nany Bot logo as icon; platform picker as the first screen |
+| Start point | Starts at `https://developers.facebook.com/`; handles signed-out visitors |
+| App name | Typed into Facebook automatically from `lib/config.ts`, trimmed to Facebook's 30 characters |
+| Permissions | Adds `business_management`, `pages_manage_engagement`, `pages_manage_posts`, `pages_read_engagement`, `pages_show_list`, `read_insights` |
+| Connection | Enters the OAuth callback URL and the privacy policy URL, and saves them |
+| Keys | App ID and App Secret shown in the panel with Copy buttons |
+| Click for me | Does steps with no decision, on by default; terms tick box for "Create app"; Stop button on both "Create app" clicks |
+
+Facebook journey: developer home → My Apps → Create App → name → use case → business →
+requirements → overview → password → dashboard → permissions → callback URL → privacy URL → keys.
+
+The user does: login and password, check the app name and click Next, copy the keys. They also click
+"Create app" unless they ticked the terms box.
+
+## 3. How the code works
+
+| File | Role |
+|---|---|
+| `lib/guide/types.ts` | The step structure shared by all platforms |
+| `lib/guide/facebook.ts` | `resolve()` maps the current page to one step. All Facebook selectors and URLs |
+| `lib/guide/dom.ts` | Find elements by visible text and labels; fill; press |
+| `lib/guide/highlight.ts` | The on-page highlight, in a closed shadow root |
+| `lib/guide/auto.ts` | Decides whether the extension or the user acts |
+| `entrypoints/facebook.content.ts` | Answers the panel, draws the highlight, performs actions |
+| `components/guide-view.tsx` | Side panel guide: polling, auto actions, Copy buttons |
+| `components/platform-picker.tsx`, `lib/platforms.ts` | First screen |
+| `lib/config.ts` | Product name and suggested app name |
+
+- **No step counter.** The step is worked out from what is on the page, so reload, Back and manual
+  clicks stay in sync.
+- The panel asks the content script for the current step every 500 ms. If it stops asking (panel
+  closed), the highlight is removed.
+- Automatic actions are timed by the **panel**, because its memory survives page loads. Navigation steps
+  run once per session so the browser's Back button is not undone. `repeatable` steps run again on a
+  new visit. `after` allows a step only if the extension did the earlier one, so a user's own choice
+  is never carried forward for them.
+- Pause before acting: 1.2 s, or 3 s with Stop. An action that has no effect after 10 s becomes the user's turn.
+- A step is automatic only when its button text matches exactly one element.
+
+### Adding a platform
+
+1. Walk the real flow and record it in `docs/<platform>-flow.md`.
+2. Write `lib/guide/<platform>.ts` exporting a `PlatformGuide`.
+3. Add `entrypoints/<platform>.content.ts`. `facebook.content.ts` is almost generic; move the shared
+   part into one function rather than copying it.
+4. Add `guide` to the platform in `lib/platforms.ts`, and its hosts to `wxt.config.ts`.
+
+## 4. Verified and not verified
+
+Verified on the real Facebook site:
+- Page structure and labels behind the selectors.
+- Typing into the app name and callback URL fields.
+- Automatic clicks on the creation screens up to the overview.
+- The owner has run the extension there and reported on it.
+
+**Not confirmed on the real site** (check these first):
+- Automatic "Create App" and "Create app" clicks.
+- Automatic permission "Add", "Save changes" and "Show".
+- Reading the App Secret after "Show" (expects 32 hex characters).
+- The pause at the password dialog.
+
+The tests in `test/` use stand-in pages written to imitate Facebook. Passing them does not prove the
+real site works.
+
+## 5. Open work
+
+- [ ] Owner confirms the Facebook flow end to end.
+- [ ] Then move selectors into one file, so a Facebook layout change needs only that file edited.
+      They are hard-coded on purpose until then.
+- [ ] Callback and privacy URLs are constants in `facebook.ts`; they could move to `lib/config.ts`.
+- [ ] Next platforms.
+- `components/ui/input.tsx` is currently unused.
+- Firefox, Edge and Safari scripts come from the template and are untested.
+
+## 6. Things that bite
+
+- Facebook buttons are mostly `div[role=button]`; class names are useless as selectors.
+- "I don’t want to connect a business portfolio yet" uses a curly apostrophe.
+- "Save changes" looks the same saved or unsaved, so the content script tracks edits.
+- A use case card exposes no ticked state; `Next` becoming enabled is the signal.
+- Code-made clicks are not "trusted" events. `chrome.debugger` could fake real ones but shows a warning
+  banner, so it was rejected.
+- In tests, the first load of a tab opened by the extension bypasses Playwright's routing.
+- Use `corepack pnpm`.
+- Never type a password, and never write secrets, account IDs or personal details into the repository.
