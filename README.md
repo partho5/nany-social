@@ -12,15 +12,20 @@ Instagram, YouTube, LinkedIn, X and TikTok are listed as "Coming soon".
 1. Click the Nany Social icon and choose **Facebook**.
 2. Follow the panel. **Blue "Clicking…"** means the extension is acting.
    **Pink "Your turn: click here"** means you are.
-3. At the end, copy the **App ID** and **App Secret** from the panel.
+3. Copy the App ID, then click **Show** next to the App secret.
+4. A green tick shows the **App ID** and **App Secret**, each with a Copy button. Copy them into Nany Social.
 
-The user always handles login, passwords, checking the app name, and copying the keys.
+The user always handles login, passwords, checking the app name, "Show", and copying the keys.
 The app is created automatically only after they tick that they accept Meta's terms.
 
 ## Privacy
 
-- Nothing is saved to disk and nothing is sent to any server. Keys are held in the side panel's
-  memory until it is closed.
+- Nothing is sent to any server.
+- The App ID and Secret are saved in the extension's own storage on this computer for 7 days, or until
+  the user presses "Delete from this computer". Web pages cannot read that storage.
+- The saved copy is base64 encoded. **This is not encryption**: anyone with access to the browser
+  profile can decode it.
+- Expired keys are removed the next time the extension runs.
 - The extension never reads or types passwords.
 - It runs only on `developers.facebook.com`; `www.facebook.com` access is used to notice the login page.
 

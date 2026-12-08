@@ -24,12 +24,13 @@ const pages = {
     s1()
   </script>`,
   '/apps/1/dashboard': '<a href="/apps/1/use_cases/customize/?use_case_enum=PAGES_API"><span>Customize the Manage everything on your Page use case</span></a>',
-  '/apps/1/use_cases/customize': '<table>' + perms.map((p) => `<tr><td><span>${p}</span></td><td>${btn('Add', `onclick="this.textContent='Actions'"`)}</td></tr>`).join('') + '</table>',
+  '/apps/1/use_cases/customize': '<table>' + perms.map((p) => `<tr><td><span>${p}</span></td><td>${btn('Add', p === 'read_insights'
+    ? `onclick="window.tries=(window.tries||0)+1; if(event.isTrusted) this.textContent='Actions'"`
+    : `onclick="this.textContent='Actions'"`)}</td></tr>`).join('') + '</table>',
   '/apps/1/business-login/settings': `<div><div id="chips">${''}</div>${input('c', 'Valid OAuth Redirect URIs')}</div>${btn('Save Changes', `onclick="sessionStorage.cb=document.getElementById('chips').textContent"`)}
     <script>const chips=document.getElementById('chips');chips.textContent=sessionStorage.cb||'';document.getElementById('c').addEventListener('keydown',e=>{if(e.key==='Enter'){chips.textContent=e.target.value;e.target.value=''}})</script>`,
-  // "Show" ignores automatic clicks, like buttons that check for a real mouse.
   '/apps/1/settings/basic': `<div>${input('i', 'App ID', 'value="123456" disabled')}</div>
-    <div>${input('x', 'App secret', 'value="••••••••" disabled')}${btn('Show', `onclick="window.tries=(window.tries||0)+1; if(event.isTrusted) document.getElementById('x').value='0123456789abcdef0123456789abcdef'"`)}</div>
+    <div>${input('x', 'App secret', 'value="••••••••" disabled')}${btn('Show', `onclick="window.tries=(window.tries||0)+1; document.getElementById('x').value='0123456789abcdef0123456789abcdef'"`)}</div>
     <div>${input('p', 'Privacy policy URL')}</div>${btn('Save changes')}`,
 }
 ;(async () => {
@@ -81,18 +82,21 @@ const pages = {
   await fb.waitForURL('**/apps/1/**', { timeout: 20000 })
   check(true, 'terms ticked: guide clicks Create app')
   const started = Date.now()
-  await expect('dashboard, 6 permissions, callback, privacy all done by guide; "Show" ignored it', 'Copy your App ID below')
-  console.log('  seconds from Create app to keys:', Math.round((Date.now() - started) / 1000))
-  await expect('failed click says so, in "your turn" wording', 'That did not go through. Your turn.')
-  check((await panel.locator('[data-spot="true"]').count()) === 1, 'after failed click: App ID Copy glows')
+  await expect('guide adds permissions; says when a click did not work', 'That did not go through. Your turn.')
   check((await fb.evaluate(() => window.tries)) === 1, 'no repeated automatic clicking')
-  await panel.locator('[data-spot="true"] button').click()
-  await fb.waitForTimeout(1200)
-  check(await fb.evaluate(() => document.documentElement.children.length > 2), '"Click here" shown on Show')
-  await fb.getByText('Show', { exact: true }).click()
-  await expect('user clicks Show', 'All done')
+  await fb.getByText('Add', { exact: true }).click()
+  await expect('callback and privacy done by guide, stops at keys', 'Copy your App ID below')
+  await fb.waitForTimeout(4000)
+  check((await fb.locator('#x').inputValue()).startsWith('•'), '"Show" is left to the user')
   await fb.goBack(); await fb.waitForTimeout(4000)
   check(fb.url().includes('business-login'), 'browser Back is not undone by the guide', fb.url())
+  await fb.goForward()
+  await expect('forward again', 'Copy your App ID below')
+  await panel.locator('[data-spot="true"] button').click()
+  await fb.waitForTimeout(1200)
+  await fb.getByText('Show', { exact: true }).click()
+  await expect('user clicks Show: final screen', 'Facebook is done')
+  await panel.getByRole('button', { name: 'Delete from this computer' }).click()
   // Stop: a fresh panel on the app list must leave Create App alone.
   await fb.goto('https://developers.facebook.com/apps/')
   await panel.reload()

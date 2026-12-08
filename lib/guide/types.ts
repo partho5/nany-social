@@ -15,6 +15,8 @@ export interface StepView {
   /** Shortcuts the side panel offers as buttons. */
   links?: { label: string; url: string }[]
   keys?: { appId: string; secret?: string }
+  /** Offer a paste box for a Secret the guide cannot read; `spot` highlights it. */
+  askSecret?: { spot: boolean }
   /**
    * Values to copy in the side panel, in order. The panel highlights the first
    * one not yet copied, and the page stays unhighlighted until all are.
@@ -27,6 +29,8 @@ export interface StepView {
 export interface Step extends StepView {
   /** Element to highlight. */
   target?: HTMLElement
+  /** Replaces the usual wording on the highlight. */
+  tag?: string
   /** Field that the guide types into. */
   field?: HTMLInputElement
   /** Typed into `field` right away, without the user asking. */
@@ -50,9 +54,13 @@ export interface PageContext {
   url: URL
   /** True if the field was edited and not saved since. */
   unsaved: (label: string) => boolean
+  /** Presses of a button with this text on this page, and whether anything was copied since. */
+  pressed: (text: string) => { count: number; ago: number; copiedSince: boolean } | undefined
 }
 
 export interface PlatformGuide {
+  /** Name under which this platform's keys are saved. */
+  id: string
   name: string
   startUrl: string
   /** A sign-in page outside the guide's own site. */

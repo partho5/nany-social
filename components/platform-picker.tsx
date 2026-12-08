@@ -1,4 +1,6 @@
+import { Tick } from '@/components/tick'
 import { config } from '@/lib/config'
+import { useSavedKeys } from '@/lib/saved-keys'
 import { platforms, type Platform } from '@/lib/platforms'
 
 function Badge({ platform }: { platform: Platform }) {
@@ -14,6 +16,16 @@ function Badge({ platform }: { platform: Platform }) {
       ) : (
         platform.letters
       )}
+    </span>
+  )
+}
+
+function SavedMark({ platform }: { platform: string }) {
+  if (!useSavedKeys(platform)) return null
+  return (
+    <span className="flex items-center gap-1 text-xs font-semibold text-green-600">
+      <Tick className="size-4" />
+      Keys saved
     </span>
   )
 }
@@ -38,6 +50,7 @@ export function PlatformPicker({ onPick }: { onPick: (platform: Platform) => voi
           >
             <Badge platform={platform} />
             <span className="flex-1 text-base font-medium">{platform.name}</span>
+            {platform.guide && <SavedMark platform={platform.guide.id} />}
             {!platform.guide && <span className="text-xs">Coming soon</span>}
           </button>
         ))}

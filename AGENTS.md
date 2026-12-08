@@ -44,13 +44,15 @@ The rules that follow from this, all set or approved by the owner:
 | App name | Typed into Facebook automatically from `lib/config.ts`, trimmed to Facebook's 30 characters |
 | Permissions | Adds `business_management`, `pages_manage_engagement`, `pages_manage_posts`, `pages_read_engagement`, `pages_show_list`, `read_insights` |
 | Connection | Enters the OAuth callback URL and the privacy policy URL, and saves them |
-| Keys | App ID and App Secret shown in the panel with Copy buttons |
+| Keys | App ID Copy, then the user clicks "Show". If the Secret cannot be read, the page highlights it and the panel offers a paste box |
+| Saving | Both values saved per platform for 7 days, base64 encoded (not encryption; the owner chose this) |
+| Finish | Animated SVG tick, both values with Copy, "Keys saved" on the first screen, "Set up again", "Delete from this computer" |
 | Click for me | Does steps with no decision, on by default; terms tick box for "Create app"; Stop button on both "Create app" clicks |
 
 Facebook journey: developer home → My Apps → Create App → name → use case → business →
 requirements → overview → password → dashboard → permissions → callback URL → privacy URL → keys.
 
-The user does: login and password, check the app name and click Next, copy the keys. They also click
+The user does: login and password, check the app name and click Next, click "Show", copy the keys. They also click
 "Create app" unless they ticked the terms box.
 
 ## 3. How the code works
@@ -63,7 +65,9 @@ The user does: login and password, check the app name and click Next, copy the k
 | `lib/guide/highlight.ts` | The on-page highlight, in a closed shadow root |
 | `lib/guide/auto.ts` | Decides whether the extension or the user acts |
 | `entrypoints/facebook.content.ts` | Answers the panel, draws the highlight, performs actions |
-| `components/guide-view.tsx` | Side panel guide: polling, auto actions, Copy buttons |
+| `components/guide-view.tsx` | Side panel guide: polling, auto actions, paste box |
+| `components/platform-view.tsx`, `components/finished.tsx` | Guide until keys are saved, then the final screen |
+| `lib/saved-keys.ts` | Saving, expiry and deletion of keys. New platforms get it by having a `guide.id` |
 | `components/platform-picker.tsx`, `lib/platforms.ts` | First screen |
 | `lib/config.ts` | Product name and suggested app name |
 
@@ -96,8 +100,9 @@ Verified on the real Facebook site:
 
 **Not confirmed on the real site** (check these first):
 - Automatic "Create App" and "Create app" clicks.
-- Automatic permission "Add", "Save changes" and "Show".
-- Reading the App Secret after "Show" (expects 32 hex characters).
+- Automatic permission "Add" and "Save changes".
+- Reading the App Secret after "Show" (expects 32 hex characters), and the paste-box fallback.
+- The scroll back up to "Show" after copying the App ID.
 - The pause at the password dialog.
 
 The tests in `test/` use stand-in pages written to imitate Facebook. Passing them does not prove the
@@ -110,7 +115,6 @@ real site works.
       They are hard-coded on purpose until then.
 - [ ] Callback and privacy URLs are constants in `facebook.ts`; they could move to `lib/config.ts`.
 - [ ] Next platforms.
-- `components/ui/input.tsx` is currently unused.
 - Firefox, Edge and Safari scripts come from the template and are untested.
 
 ## 6. Things that bite

@@ -16,6 +16,8 @@ export default defineContentScript({
   main(ctx) {
     const highlighter = createHighlighter()
     const edited = new Set<string>()
+    const presses = new Map<string, { count: number; at: number }>()
+    let copiedAt = 0
     let path = location.pathname
     let lastAsked = 0
     let visit = Date.now()
@@ -33,18 +35,29 @@ export default defineContentScript({
       'click',
       (event) => {
         const clicked = (event.target as Element).closest<HTMLElement>('button, [role="button"]')
-        if (clicked && ['save changes', 'discard'].includes(norm(clicked.innerText))) edited.clear()
+        if (!clicked) return
+        const text = norm(clicked.innerText)
+        if (['save changes', 'discard'].includes(text)) edited.clear()
+        presses.set(text, { count: (presses.get(text)?.count ?? 0) + 1, at: Date.now() })
       },
       { capture: true }
     )
+
+    ctx.addEventListener(document, 'copy', () => (copiedAt = Date.now()), { capture: true })
+
+    const pressed = (text: string) => {
+      const press = presses.get(norm(text))
+      return press && { count: press.count, ago: Date.now() - press.at, copiedSince: copiedAt > press.at }
+    }
 
     const current = (): Step => {
       if (location.pathname !== path) {
         path = location.pathname
         edited.clear()
+        presses.clear()
         visit = Date.now()
       }
-      return facebook.resolve({ url: new URL(location.href), unsaved: (label) => edited.has(norm(label)) })
+      return facebook.resolve({ url: new URL(location.href), unsaved: (label) => edited.has(norm(label)), pressed })
     }
 
     const autoOf = ({ id, autoRule: rule }: Step): StepView['auto'] => {
@@ -76,8 +89,8 @@ export default defineContentScript({
         if (acting) tag = step.fill ? 'Filling…' : 'Clicking…'
         else if (step.fill?.pressEnter) tag = 'Your turn: paste here, then press Enter'
         else if (step.fill) tag = 'Your turn: paste here'
-        highlighter.show(step.id, copying ? undefined : step.target, tag, acting)
-        const { target: _target, field: _field, autoFill: _autoFill, autoRule: _autoRule, ...view } = step
+        highlighter.show(step.id, copying ? undefined : step.target, step.tag ?? tag, acting)
+        const { target: _target, tag: _tag, field: _field, autoFill: _autoFill, autoRule: _autoRule, ...view } = step
         sendResponse({ ...view, auto } satisfies StepView)
       } else if (message.type === 'guide:auto') {
         // The page may have changed during the pause; act only on the same step.

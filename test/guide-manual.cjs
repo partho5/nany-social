@@ -24,7 +24,7 @@ const pages = {
   '/apps/1/business-login/settings': head + `<div><div id="chips"></div>${input('c', 'Valid OAuth Redirect URIs')}</div><div role="button">Save Changes</div>
     <script>document.getElementById('c').addEventListener('keydown',e=>{if(e.key==='Enter'){document.getElementById('chips').textContent=e.target.value;e.target.value=''}})</script>`,
   '/apps/1/settings/basic': head + `<div>${input('i', 'App ID', 'value="123456" disabled')}</div>
-    <div>${input('x', 'App secret', 'value="••••••••" disabled')}<div role="button" onclick="document.getElementById('x').value='0123456789abcdef0123456789abcdef'">Show</div></div>
+    <div>${input('x', 'App secret', 'value="••••••••" disabled')}<div role="button" onclick="document.getElementById('x').value=location.search ? 'Odd-Secret.Format_0123456789' : '0123456789abcdef0123456789abcdef'">Show</div></div>
     <div>${input('p', 'Privacy policy URL')}</div><div role="button">Save changes</div>`,
 }
 ;(async () => {
@@ -49,6 +49,7 @@ const pages = {
   await panel.setViewportSize({ width: 380, height: 760 })
   await panel.goto(`chrome-extension://${id}/sidepanel.html`)
   let failed = 0
+  const check = (ok, name, extra = '') => { if (!ok) failed++; console.log(ok ? 'PASS' : 'FAIL', name, extra) }
   const expect = async (name, text) => {
     try { await panel.getByText(text, { exact: false }).first().waitFor({ timeout: 5000 }); console.log('PASS', name) }
     catch { failed++; console.log('FAIL', name, '|', (await panel.innerText('body')).replace(/\n+/g, ' | ')) }
@@ -63,7 +64,10 @@ const pages = {
     if (!ok) failed++
     console.log(ok ? 'PASS' : 'FAIL', ' glow:', name, ok ? '' : JSON.stringify({ spots, page }))
   }
-  const copy = () => panel.locator('[data-spot="true"] button').click()
+  const copy = async () => {
+    await panel.locator('[data-spot="true"] button').click()
+    await panel.waitForTimeout(400)
+  }
   const go = (p) => fb.goto('https://developers.facebook.com' + p)
 
   await expect('first screen asks where to start', 'Where do you want to start?')
@@ -114,7 +118,7 @@ const pages = {
   }
   await fb.getByText('Add', { exact: true }).first().click(); await expect('permissions done', 'All permissions are added')
   await glow('next: connect', 'connect to Nany', false)
-  await go('/apps/1/business-login/settings/'); await expect('callback', 'Add the Nany address')
+  await go('/apps/1/business-login/settings/'); await expect('callback', 'Add the Nany Social address')
   await glow('callback copy', 'Copy', false); await copy(); await glow('callback box', null, true)
   await fill(); await expect('callback unsaved', 'Click "Save Changes".')
   await fb.getByText('Save Changes').click(); await expect('callback saved', 'The address is saved'); await glow('next: keys', 'get your keys', false)
@@ -122,9 +126,66 @@ const pages = {
   await glow('privacy copy', 'Copy', false); await copy(); await glow('privacy box', null, true)
   await fill(); await expect('privacy unsaved', 'Click "Save changes" at the bottom.')
   await fb.getByText('Save changes').click(); await expect('show secret', 'click "Show" next to App secret')
+  await fb.evaluate(() => scrollTo(0, document.body.scrollHeight))
   await glow('app id copy', 'Copy', false); await copy(); await glow('show button', null, true)
-  await fb.getByText('Show', { exact: true }).click(); await expect('done', 'All done')
-  await glow('secret copy', 'Copy', false); await panel.screenshot({ path: out + '/panel.png' }); await copy(); await glow('finished', null, false)
+  await fb.waitForTimeout(1000)
+  const top = await fb.locator('#x').evaluate((el) => el.getBoundingClientRect().top)
+  check(top > 0 && top < 720, 'page scrolled up to Show after copying the App ID', Math.round(top))
+
+  const stored = () => panel.evaluate(async () => (await chrome.storage.local.get('keys:facebook'))['keys:facebook'])
+  await fb.getByText('Show', { exact: true }).click()
+  await expect('final screen', 'Facebook is done'); await expect('says where to put them', 'Copy these two into Nany Social')
+  await panel.waitForTimeout(1200)
+  await panel.screenshot({ path: out + '/finished.png' })
+  const record = await stored()
+  check(!JSON.stringify(record).includes('0123456789abcdef'), 'saved copy is not plain text')
+  check(JSON.parse(Buffer.from(record.data, 'base64')).secret === '0123456789abcdef0123456789abcdef', 'saved copy decodes')
+  await fb.waitForTimeout(3500)
+  check(!(await fb.evaluate(() => document.documentElement.children.length > 2)), 'no highlight left on the page')
+  const spot = () => panel.locator('[data-spot="true"] button').getAttribute('aria-label')
+  check((await spot()) === 'Copy App ID', 'App ID Copy glows'); await copy()
+  check((await spot()) === 'Copy App Secret', 'then App Secret Copy glows'); await copy()
+  check((await panel.locator('[data-spot="true"]').count()) === 0, 'nothing glows after both')
+
+  await panel.reload()
+  await expect('first screen marks saved keys', 'Keys saved')
+  await panel.screenshot({ path: out + '/picker-saved.png' })
+  await panel.getByRole('button', { name: 'Facebook' }).click()
+  await expect('opens straight to the final screen', 'Facebook is done')
+
+  // The stand-in for "the active tab" is this one, so leave the keys page first.
+  await go('/apps/')
+  const again = ctx.waitForEvent('page')
+  await panel.getByRole('button', { name: 'Set up again' }).click()
+  await (await again).close()
+  await expect('set up again returns to the guide', 'Click for me')
+  await panel.reload()
+  await panel.getByRole('button', { name: 'Facebook' }).click()
+  await panel.getByRole('button', { name: 'Delete from this computer' }).click()
+  await expect('delete returns to the list', 'Where do you want to start?')
+  check((await stored()) === undefined && !(await panel.innerText('body')).includes('Keys saved'), 'keys deleted')
+
+  // A Secret in a form the guide cannot read.
+  await go('/apps/1/settings/basic/?odd=1')
+  await fb.locator('#p').fill('https://example.com/privacy'); await fb.getByText('Save changes').click()
+  await panel.getByRole('button', { name: 'Facebook' }).click()
+  await panel.getByLabel('Click for me').uncheck()
+  await expect('odd: show secret', 'click "Show" next to App secret')
+  await copy(); await fb.getByText('Show', { exact: true }).click()
+  await expect('asks the user to copy it', 'then paste it in the box below'); await glow('secret on the page', null, true)
+  await fb.evaluate(() => document.dispatchEvent(new Event('copy')))
+  await glow('after copying: paste box', 'paste here', false)
+  await panel.getByLabel('App Secret').fill('123456'); await panel.getByRole('button', { name: 'Save' }).click()
+  await expect('pasting the App ID is refused', 'That is not the App Secret')
+  await panel.getByLabel('App Secret').fill('Odd-Secret.Format_0123456789'); await panel.getByRole('button', { name: 'Save' }).click()
+  await expect('pasted secret finishes', 'Facebook is done')
+
+  await panel.evaluate(async () => {
+    const { 'keys:facebook': r } = await chrome.storage.local.get('keys:facebook')
+    await chrome.storage.local.set({ 'keys:facebook': { ...r, savedAt: Date.now() - 8 * 86400000 } })
+  })
+  await panel.reload(); await panel.waitForTimeout(1500)
+  check((await stored()) === undefined, 'removed after 7 days')
   console.log('errors:', errors, 'failed:', failed, 'screenshots:', out)
   if (failed || errors.length) process.exitCode = 1
   await ctx.close()

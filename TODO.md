@@ -95,3 +95,12 @@ Decisions: on by default with a "Click for me" switch; the user keeps login, pas
 ## Phase 12: publish on GitHub
 - [x] Check files and history for credentials and personal details
 - [x] Create public repository `nany-social` and push `main`
+
+## Phase 13: keep the keys and finish clearly (confirmed 2026-12-08)
+- [x] After App ID Copy, scroll up to "Show"; the user clicks it (no longer automatic)
+- [x] If the Secret cannot be read: highlight it on the page, then a highlighted paste box in the panel
+- [x] Save both keys per platform, base64 encoded (not encryption), for 7 days
+- [x] Final screen: custom SVG tick animation, both values with Copy, "Copy these into {appName}"
+- [x] "Keys saved" mark on the first screen; "Set up again"; "Delete from this computer"
+- [x] Use `config.appName` wherever the product is named
+- [x] Update tests, README and AGENTS.md; commit (no push)

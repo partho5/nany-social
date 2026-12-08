@@ -1,14 +1,22 @@
-import { useState } from 'react'
-import { GuideView } from '@/components/guide-view'
+import { useEffect, useState } from 'react'
 import { PlatformPicker } from '@/components/platform-picker'
+import { PlatformView } from '@/components/platform-view'
 import { Button } from '@/components/ui/button'
 import { config } from '@/lib/config'
 import { platforms, type Platform } from '@/lib/platforms'
+import { removeExpiredKeys } from '@/lib/saved-keys'
 
 function App() {
   const [current, setCurrent] = useState<Platform>()
   // Opened guides stay mounted, so keys already found are not lost on "Back".
   const [opened, setOpened] = useState<string[]>([])
+
+  useEffect(() => void removeExpiredKeys(), [])
+
+  const forget = (name: string) => {
+    setOpened((old) => old.filter((n) => n !== name))
+    setCurrent(undefined)
+  }
 
   const pick = (platform: Platform) => {
     setCurrent(platform)
@@ -36,7 +44,12 @@ function App() {
         (platform) =>
           platform.guide &&
           opened.includes(platform.name) && (
-            <GuideView key={platform.name} guide={platform.guide} active={current === platform} />
+            <PlatformView
+              key={platform.name}
+              guide={platform.guide}
+              active={current === platform}
+              onDeleted={() => forget(platform.name)}
+            />
           )
       )}
     </div>

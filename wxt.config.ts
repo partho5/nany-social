@@ -16,7 +16,7 @@ export default defineConfig({
   }),
   manifest: ({ browser }) => ({
     name: config.appName,
-    permissions: browser === 'firefox' ? [] : ['sidePanel'],
+    permissions: browser === 'firefox' ? ['storage'] : ['sidePanel', 'storage'],
     ...(browser !== 'firefox' && {
       side_panel: {
         default_path: 'sidepanel.html',

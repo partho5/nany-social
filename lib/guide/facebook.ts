@@ -1,6 +1,6 @@
 // Facebook steps. Selectors are hard-coded on purpose until the flow is
 // confirmed to work; see docs/facebook-flow.md for what was observed.
-import { suggestedAppName } from '@/lib/config'
+import { config, suggestedAppName } from '@/lib/config'
 import { button, enabled, field, labelled, labelledStart, nearby, norm, pageHas, textElement, unambiguous } from './dom'
 import type { PageContext, PlatformGuide, Step } from './types'
 
@@ -149,7 +149,7 @@ function permissionStep(id: string): Step {
       kind: 'info',
       title: 'Some permissions were not found',
       instruction: `Look for these on the page and click "Add": ${missing.join(', ')}.`,
-      links: [{ label: 'Done? Connect to Nany', url: connect }]
+      links: [{ label: `Done? Connect to ${config.appName}`, url: connect }]
     }
   }
   return {
@@ -158,7 +158,7 @@ function permissionStep(id: string): Step {
     kind: 'info',
     title: 'Posting is allowed',
     instruction: 'All permissions are added.',
-    links: [{ label: 'Next: connect to Nany', url: connect }],
+    links: [{ label: `Next: connect to ${config.appName}`, url: connect }],
     autoRule: { link: connect }
   }
 }
@@ -175,7 +175,7 @@ function callbackStep(id: string, page: PageContext): Step {
       id: 'callback',
       part: CONNECT,
       kind: 'type',
-      title: 'Add the Nany address',
+      title: `Add the ${config.appName} address`,
       instruction: 'Copy this address, paste it in the highlighted box and press Enter.',
       target: input,
       field: input,
@@ -194,7 +194,7 @@ function callbackStep(id: string, page: PageContext): Step {
     id: 'callback-done',
     part: CONNECT,
     kind: 'info',
-    title: 'Connected to Nany',
+    title: `Connected to ${config.appName}`,
     instruction: 'The address is saved.',
     links: [{ label: 'Next: get your keys', url: skip.url }],
     autoRule: { link: skip.url }
@@ -230,25 +230,40 @@ function keysStep(id: string, page: PageContext): Step {
 
   const appId = idInput.value
   const secret = /^[0-9a-f]{32}$/i.test(secretInput.value) ? secretInput.value : undefined
-  if (!secret) {
-    const show = nearby(secretInput, (root) => button('Show', root))
-    return click('show-secret', KEYS, 'Get your keys', 'Copy your App ID below, then click "Show" next to App secret.', show, {
-      copyFirst: [`${appId}:appId`],
-      autoRule: {},
-      note: 'Facebook may ask for your password. If the secret does not appear below after that, copy it from the page.',
+  if (secret) {
+    return {
+      id: 'done',
+      part: KEYS,
+      kind: 'info',
+      title: 'All done',
+      instruction: 'Saving your keys…',
+      keys: { appId, secret }
+    }
+  }
+
+  const show = nearby(secretInput, (root) => button('Show', root))
+  const masked = /^[•●*\s]*$/.test(secretInput.value)
+  const press = page.pressed('Show')
+  // Revealed in a form we cannot read, or pressing "Show" gets nowhere.
+  if (press && press.ago > 2500 && (!masked || !show || press.count >= 2)) {
+    return {
+      id: 'paste-secret',
+      part: KEYS,
+      kind: 'manual',
+      title: 'Your turn: copy the App Secret',
+      instruction: 'Copy the App Secret on the page, then paste it in the box below.',
+      target: press.copiedSince ? undefined : secretInput,
+      tag: 'Your turn: copy this',
+      askSecret: { spot: press.copiedSince },
       keys: { appId }
-    })
+    }
   }
-  return {
-    id: 'done',
-    part: KEYS,
-    kind: 'info',
-    title: 'All done',
-    instruction: 'Copy your App ID and App Secret below.',
-    note: 'Keep the App Secret private. Both stay here while this panel is open, so you can copy them again.',
-    keys: { appId, secret },
-    copyFirst: [`${appId}:appId`, `${appId}:secret`]
-  }
+  // The user presses "Show" themselves: it is the moment their keys appear.
+  return click('show-secret', KEYS, 'Get your keys', 'Copy your App ID below, then click "Show" next to App secret.', show, {
+    copyFirst: [`${appId}:appId`],
+    note: 'Facebook may ask for your password.',
+    keys: { appId }
+  })
 }
 
 function resolve(page: PageContext): Step {
@@ -314,10 +329,11 @@ function resolve(page: PageContext): Step {
 }
 
 export const facebook: PlatformGuide = {
+  id: 'facebook',
   name: 'Facebook',
   startUrl: `${ORIGIN}/`,
   isLoginPage: (url) => url.hostname === 'www.facebook.com' && url.pathname.startsWith('/login'),
-  parts: ['Create the app', 'Allow posting', 'Connect to Nany', 'Get your keys'],
+  parts: ['Create the app', 'Allow posting', `Connect to ${config.appName}`, 'Get your keys'],
   terms: {
     label: "I accept Meta's terms, create the app for me",
     links: [
