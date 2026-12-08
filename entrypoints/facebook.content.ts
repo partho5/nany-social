@@ -41,7 +41,10 @@ export default defineContentScript({
       const step = current()
       if (message.type === 'guide:state') {
         lastAsked = Date.now()
-        highlighter.show(step.id, step.target, TAGS[step.kind])
+        // While something must be copied in the panel, only the panel glows.
+        const copying = step.copyFirst?.some((key) => !message.copied.includes(key))
+        const tag = step.fill?.pressEnter ? 'Paste here, then press Enter' : step.copyFirst && step.fill ? 'Paste here' : TAGS[step.kind]
+        highlighter.show(step.id, copying ? undefined : step.target, tag)
         const { target: _target, field: _field, ...view } = step
         sendResponse(view satisfies StepView)
       } else if (message.type === 'guide:fill' && step.field && step.fill) {

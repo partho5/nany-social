@@ -133,10 +133,11 @@ function callbackStep(id: string, page: PageContext): Step {
       part: CONNECT,
       kind: 'type',
       title: 'Add the Nany address',
-      instruction: 'Paste this address in the highlighted box and press Enter.',
+      instruction: 'Copy this address, paste it in the highlighted box and press Enter.',
       target: input,
       field: input,
-      fill: { label, value: CALLBACK_URL, pressEnter: true }
+      fill: { label, value: CALLBACK_URL, pressEnter: true },
+      copyFirst: [`${id}:callback`]
     }
   }
   if (page.unsaved(label)) {
@@ -152,7 +153,7 @@ function callbackStep(id: string, page: PageContext): Step {
   }
 }
 
-function keysStep(page: PageContext): Step {
+function keysStep(id: string, page: PageContext): Step {
   const label = 'Privacy policy URL'
   const privacy = field(label)
   const idInput = field('App ID')
@@ -165,10 +166,11 @@ function keysStep(page: PageContext): Step {
       part: KEYS,
       kind: 'type',
       title: 'Add the privacy policy link',
-      instruction: 'Paste this link in the highlighted box.',
+      instruction: 'Copy this link and paste it in the highlighted box.',
       target: privacy,
       field: privacy,
-      fill: { label, value: PRIVACY_URL }
+      fill: { label, value: PRIVACY_URL },
+      copyFirst: [`${id}:privacy`]
     }
   }
   if (page.unsaved(label)) {
@@ -179,7 +181,8 @@ function keysStep(page: PageContext): Step {
   const secret = /^[0-9a-f]{32}$/i.test(secretInput.value) ? secretInput.value : undefined
   if (!secret) {
     const show = nearby(secretInput, (root) => button('Show', root))
-    return click('show-secret', KEYS, 'Reveal your App Secret', 'Click "Show" next to App secret.', show, {
+    return click('show-secret', KEYS, 'Get your keys', 'Copy your App ID below, then click "Show" next to App secret.', show, {
+      copyFirst: [`${appId}:appId`],
       note: 'Facebook may ask for your password. If the secret does not appear below after that, copy it from the page.',
       keys: { appId }
     })
@@ -190,8 +193,9 @@ function keysStep(page: PageContext): Step {
     kind: 'info',
     title: 'All done',
     instruction: 'Copy your App ID and App Secret below.',
-    note: 'Keep the App Secret private.',
-    keys: { appId, secret }
+    note: 'Keep the App Secret private. Both stay here while this panel is open, so you can copy them again.',
+    keys: { appId, secret },
+    copyFirst: [`${appId}:appId`, `${appId}:secret`]
   }
 }
 
@@ -228,7 +232,7 @@ function resolve(page: PageContext): Step {
     return permissionStep(id)
   }
   if (rest.startsWith('/business-login/settings')) return callbackStep(id, page)
-  if (rest.startsWith('/settings/basic')) return keysStep(page)
+  if (rest.startsWith('/settings/basic')) return keysStep(id, page)
 
   const text = textElement('Customize the Manage everything on your Page use case')
   return click(

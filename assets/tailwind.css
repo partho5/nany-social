@@ -122,3 +122,24 @@
     @apply text-foreground bg-background;
   }
 }
+
+/* Same colour as the highlight drawn on the platform's page. */
+.spot {
+  border-radius: 10px;
+  outline: 3px solid #ff1493;
+  animation: spot-pulse 1s ease-in-out infinite;
+}
+.spot-tag {
+  display: inline-block;
+  border-radius: 6px;
+  background: #ff1493;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+@keyframes spot-pulse {
+  0%, 100% { box-shadow: 0 0 0 3px #ff149355, 0 0 8px 3px #ff149388; }
+  50% { box-shadow: 0 0 0 7px #ff149333, 0 0 18px 8px #ff1493aa; }
+}

@@ -15,6 +15,11 @@ export interface StepView {
   /** Shortcuts the side panel offers as buttons. */
   links?: { label: string; url: string }[]
   keys?: { appId: string; secret?: string }
+  /**
+   * Values to copy in the side panel, in order. The panel highlights the first
+   * one not yet copied, and the page stays unhighlighted until all are.
+   */
+  copyFirst?: string[]
 }
 
 export interface Step extends StepView {
@@ -38,6 +43,6 @@ export interface PlatformGuide {
 }
 
 export type GuideMessage =
-  | { type: 'guide:state' }
+  | { type: 'guide:state'; copied: string[] }
   | { type: 'guide:fill'; value: string }
   | { type: 'guide:show' }

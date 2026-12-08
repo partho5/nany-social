@@ -36,3 +36,9 @@ Tasks:
 - [x] Check element finding on the live Facebook pages (read-only)
 - [ ] Test the whole flow with the user
 - [ ] Move selectors into one file (after the user confirms the flow works)
+
+## Phase 3: one thing glows at a time (user's guideline, 2026-12-08)
+- [x] Highlight panel buttons (Next links, Copy, Fill, Start, Reload) when they are the next action
+- [x] Copy steps: panel Copy glows first, then the box on the page
+- [x] Keys: App ID Copy, then Show on the page, then Secret Copy
+- [x] Test on replica pages
