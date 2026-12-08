@@ -93,5 +93,5 @@ Decisions: on by default with a "Click for me" switch; the user keeps login, pas
 - [x] `AGENTS.md` for future AI agents: philosophy first, then what has been done
 
 ## Phase 12: publish on GitHub
-- [ ] Check files and history for credentials and personal details
-- [ ] Create public repository `nany-social` and push `main`
+- [x] Check files and history for credentials and personal details
+- [x] Create public repository `nany-social` and push `main`
