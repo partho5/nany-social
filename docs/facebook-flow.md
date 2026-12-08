@@ -46,3 +46,11 @@ Needed for posting: `pages_manage_posts` and `pages_read_engagement` (added by t
 - A use case card is a `role=button` labelled by its title. It exposes no ticked state; `Next` becoming enabled is the signal.
 - Disabled buttons use `aria-disabled="true"`.
 - The business option uses a curly apostrophe (`don’t`).
+
+## Callback URL
+
+Menu: `Facebook Login for Business` > `Settings`. URL: `/apps/<app-id>/business-login/settings/`
+
+- Field `Valid OAuth Redirect URIs`: type the address and press Enter, then `Save Changes`.
+- `Save Changes` looks the same with or without unsaved edits, so the guide tracks edits itself.
+- The same applies to `Save changes` on the Basic settings page, where `Privacy policy URL` is entered.

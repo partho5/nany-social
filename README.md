@@ -4,6 +4,13 @@ Browser side panel that guides you through creating developer accounts on social
 
 Stack: WXT, React, TypeScript, Tailwind CSS 4, shadcn/ui.
 
+## Code
+
+- `lib/guide/types.ts`: the step structure shared by all platforms.
+- `lib/guide/facebook.ts`: Facebook steps and selectors.
+- `lib/guide/dom.ts`, `lib/guide/highlight.ts`: finding, filling and highlighting elements.
+- `docs/facebook-flow.md`: the screens as observed.
+
 ## Run
 
 ```bash

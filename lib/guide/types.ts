@@ -1,0 +1,43 @@
+// One step structure for every platform: what to do, what to highlight,
+// what to type, and an optional extra note.
+
+export interface StepView {
+  id: string
+  /** Which part of the journey this step belongs to (1-based). */
+  part: number
+  title: string
+  instruction: string
+  note?: string
+  /** 'manual' steps are done by the user alone; the guide only waits. */
+  kind: 'click' | 'type' | 'manual' | 'info'
+  /** What to type. Without `value`, the user chooses it in the side panel. */
+  fill?: { label: string; value?: string; pressEnter?: boolean }
+  /** Shortcuts the side panel offers as buttons. */
+  links?: { label: string; url: string }[]
+  keys?: { appId: string; secret?: string }
+}
+
+export interface Step extends StepView {
+  /** Element to highlight. */
+  target?: HTMLElement
+  /** Field that "Fill this for me" types into. */
+  field?: HTMLInputElement
+}
+
+export interface PageContext {
+  url: URL
+  /** True if the field was edited and not saved since. */
+  unsaved: (label: string) => boolean
+}
+
+export interface PlatformGuide {
+  name: string
+  startUrl: string
+  parts: string[]
+  resolve: (page: PageContext) => Step
+}
+
+export type GuideMessage =
+  | { type: 'guide:state' }
+  | { type: 'guide:fill'; value: string }
+  | { type: 'guide:show' }

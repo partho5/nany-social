@@ -15,12 +15,13 @@ export default defineConfig({
   }),
   manifest: ({ browser }) => ({
     name: 'Nany Social',
-    permissions: browser === 'firefox' ? ['storage'] : ['sidePanel', 'storage'],
+    permissions: browser === 'firefox' ? [] : ['sidePanel'],
     ...(browser !== 'firefox' && {
       side_panel: {
         default_path: 'sidepanel.html',
       },
     }),
+    host_permissions: ['*://developers.facebook.com/*', '*://www.facebook.com/*'],
     action: {
       default_title: 'Open Nany Social',
     },
