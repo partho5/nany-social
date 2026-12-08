@@ -9,6 +9,7 @@ Stack: WXT, React, TypeScript, Tailwind CSS 4, shadcn/ui.
 - `lib/guide/types.ts`: the step structure shared by all platforms.
 - `lib/guide/facebook.ts`: Facebook steps and selectors.
 - `lib/guide/dom.ts`, `lib/guide/highlight.ts`: finding, filling and highlighting elements.
+- `lib/guide/auto.ts`: when the guide does a step itself ("Click for me").
 - `lib/config.ts`: product name and the suggested app name.
 - `lib/platforms.ts`: the platforms on the first screen.
 - `docs/facebook-flow.md`: the screens as observed.

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { browser } from '#imports'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { isActing, type Done } from '@/lib/guide/auto'
 import type { GuideMessage, PlatformGuide, StepView } from '@/lib/guide/types'
 
 type Screen =
@@ -20,7 +21,12 @@ async function send(message: GuideMessage) {
   if (tab?.id !== undefined) return browser.tabs.sendMessage(tab.id, message)
 }
 
-async function readScreen(guide: PlatformGuide, copied: string[]): Promise<Screen> {
+type Progress = Omit<Extract<GuideMessage, { type: 'guide:state' }>, 'type'>
+
+/** Long enough for the user to see what is about to be clicked. */
+const PAUSE_MS = 1200
+
+async function readScreen(guide: PlatformGuide, progress: Progress): Promise<Screen> {
   const tab = await activeTab()
   const url = tab?.url ? new URL(tab.url) : undefined
   if (url && guide.isLoginPage(url)) return { kind: 'login' }
@@ -28,16 +34,16 @@ async function readScreen(guide: PlatformGuide, copied: string[]): Promise<Scree
   // Not an error while the page is still loading.
   const loading = tab.status !== 'complete'
   try {
-    const step: StepView | undefined = await browser.tabs.sendMessage(tab.id, { type: 'guide:state', copied })
+    const step: StepView | undefined = await browser.tabs.sendMessage(tab.id, { type: 'guide:state', ...progress })
     return step ? { kind: 'step', step } : { kind: 'loading' }
   } catch {
     return { kind: loading ? 'loading' : 'reload' }
   }
 }
 
-function useScreen(guide: PlatformGuide, copied: string[], active: boolean) {
-  const latestCopied = useRef(copied)
-  latestCopied.current = copied
+function useScreen(guide: PlatformGuide, progress: Progress, active: boolean) {
+  const latest = useRef(progress)
+  latest.current = progress
 
   const [screen, setScreen] = useState<Screen>({ kind: 'loading' })
   const [keys, setKeys] = useState<Keys>()
@@ -48,7 +54,7 @@ function useScreen(guide: PlatformGuide, copied: string[], active: boolean) {
     let stopped = false
     let timer: ReturnType<typeof setTimeout>
     const poll = async () => {
-      const next = await readScreen(guide, latestCopied.current).catch((): Screen => ({ kind: 'loading' }))
+      const next = await readScreen(guide, latest.current).catch((): Screen => ({ kind: 'loading' }))
       if (stopped) return
       setScreen(next)
       // Keys stay in memory only, never saved to disk.
@@ -142,11 +148,13 @@ function StepCard({
   guide,
   step,
   next,
+  acting,
   onCopied
 }: {
   guide: PlatformGuide
   step: StepView
   next?: string
+  acting: boolean
   onCopied: (key: string) => void
 }) {
 
@@ -161,6 +169,7 @@ function StepCard({
         </CardHeader>
         <CardContent className="space-y-3">
           <p className="text-base">{step.instruction}</p>
+          {acting && <p className="font-semibold text-[#ff1493]">Doing this for you…</p>}
 
           {step.fill && (
             <div className="space-y-2">
@@ -186,7 +195,7 @@ function StepCard({
 
           {step.links?.map((link, index) => (
             // A link is the next action only when the page has nothing to click.
-            <Spotlight key={link.url} on={step.kind === 'info' && index === 0}>
+            <Spotlight key={link.url} on={!acting && step.kind === 'info' && index === 0}>
               <Button
                 variant={step.kind === 'info' ? 'default' : 'outline'}
                 className="w-full"
@@ -204,13 +213,34 @@ function StepCard({
 
 export function GuideView({ guide, active }: { guide: PlatformGuide; active: boolean }) {
   const [copied, setCopied] = useState<string[]>([])
-  const { screen, keys } = useScreen(guide, copied, active)
-  const next = screen.kind === 'step' ? screen.step.copyFirst?.find((key) => !copied.includes(key)) : undefined
+  const [done, setDone] = useState<Done>({})
+  const [clickForMe, setClickForMe] = useState(true)
+  const { screen, keys } = useScreen(guide, { copied, done, clickForMe }, active)
+  const step = screen.kind === 'step' ? screen.step : undefined
+  const acting = isActing(step?.auto, done, clickForMe)
+  const next = acting ? undefined : step?.copyFirst?.find((key) => !copied.includes(key))
+
+  // Do the step after a pause, once. A change of step cancels the timer.
+  const pending = active && acting && step?.auto && !(step.auto.key in done) ? step.auto.key : undefined
+  useEffect(() => {
+    if (!pending || !step) return
+    const timer = setTimeout(() => {
+      setDone((old) => ({ ...old, [pending]: Date.now() }))
+      const link = step.auto?.link
+      void (link ? browser.tabs.update({ url: link }) : send({ type: 'guide:auto', id: step.id }))
+    }, PAUSE_MS)
+    return () => clearTimeout(timer)
+  }, [pending])
   const markCopied = (key: string) => setCopied((old) => (old.includes(key) ? old : [...old, key]))
 
   return (
       <main className={active ? 'flex-1 space-y-3 overflow-y-auto p-4' : 'hidden'}>
-        {screen.kind === 'step' && <StepCard key={screen.step.id} guide={guide} step={screen.step} next={next} onCopied={markCopied} />}
+        <label className="flex items-center gap-2 rounded-lg border px-3 py-2">
+          <input type="checkbox" checked={clickForMe} onChange={(e) => setClickForMe(e.target.checked)} />
+          <span className="font-medium">Click for me</span>
+          <span className="text-xs text-muted-foreground">when there is nothing to decide</span>
+        </label>
+        {screen.kind === 'step' && <StepCard key={screen.step.id} guide={guide} step={screen.step} next={next} acting={acting} onCopied={markCopied} />}
         {screen.kind === 'away' && (
           <Message
             title={`Let's get your ${guide.name} keys`}

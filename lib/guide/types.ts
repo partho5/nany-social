@@ -20,6 +20,8 @@ export interface StepView {
    * one not yet copied, and the page stays unhighlighted until all are.
    */
   copyFirst?: string[]
+  /** Set when there is nothing to decide, so the guide may do this step itself. */
+  auto?: { key: string; after?: string; link?: string }
 }
 
 export interface Step extends StepView {
@@ -29,6 +31,15 @@ export interface Step extends StepView {
   field?: HTMLInputElement
   /** Typed into `field` right away, without the user asking. */
   autoFill?: string
+  /** Rule for doing this step for the user; turned into `auto` for the panel. */
+  autoRule?: {
+    /** Only if the guide itself did this earlier step. */
+    after?: string
+    /** Do it again on a new visit to the page. Otherwise once per session. */
+    repeatable?: boolean
+    /** Open this address instead of clicking on the page. */
+    link?: string
+  }
 }
 
 export interface PageContext {
@@ -47,6 +58,7 @@ export interface PlatformGuide {
 }
 
 export type GuideMessage =
-  | { type: 'guide:state'; copied: string[] }
+  | { type: 'guide:state'; copied: string[]; done: Record<string, number>; clickForMe: boolean }
+  | { type: 'guide:auto'; id: string }
   | { type: 'guide:fill' }
   | { type: 'guide:show' }

@@ -27,8 +27,24 @@ export function labelsOf(el: Element): string[] {
     .filter(Boolean)
 }
 
-export const button = (text: string, root?: ParentNode) =>
-  all('button, [role="button"], a', root).find((el) => norm(el.innerText) === norm(text))
+const buttons = (text: string, root?: ParentNode) =>
+  all('button, [role="button"], a', root).filter((el) => norm(el.innerText) === norm(text))
+
+export const button = (text: string, root?: ParentNode) => buttons(text, root)[0]
+
+/** False when two different buttons carry the same text, so none is clicked blindly. */
+export const unambiguous = (text: string) => {
+  const found = buttons(text)
+  return found.filter((el) => !found.some((other) => other !== el && el.contains(other))).length === 1
+}
+
+export function pressButton(el: HTMLElement) {
+  // Some pages react to the press, not only to the click.
+  for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) {
+    el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }))
+  }
+  el.click()
+}
 
 export const labelled = (selector: string, name: string) =>
   all(selector).find((el) => labelsOf(el).includes(norm(name)))

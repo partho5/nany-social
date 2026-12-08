@@ -69,3 +69,12 @@ Tasks:
 - [x] Confirm all six are on the Facebook permissions screen (read-only)
 - [x] Guide adds all six, top to bottom; a missing one never blocks or counts as done
 - [x] Test and rebuild
+
+## Phase 9: click for me when there is nothing to decide
+Decisions: on by default with a "Click for me" switch; the user keeps login, password, app name + Next,
+"Create app", new vs existing app, and copying keys. If a click does nothing, "Click here" appears; no retry.
+- [x] Mark which steps are safe to do automatically (`lib/guide/`)
+- [x] Side panel does them after a short visible pause, once each; switch to turn it off
+- [x] Test on replica pages, including a button that ignores automatic clicks
+- [x] Check automatic clicks on the real creation screens (without creating an app)
+- [x] Rebuild

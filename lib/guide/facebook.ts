@@ -1,7 +1,7 @@
 // Facebook steps. Selectors are hard-coded on purpose until the flow is
 // confirmed to work; see docs/facebook-flow.md for what was observed.
 import { suggestedAppName } from '@/lib/config'
-import { button, enabled, field, labelled, labelledStart, nearby, norm, pageHas, textElement } from './dom'
+import { button, enabled, field, labelled, labelledStart, nearby, norm, pageHas, textElement, unambiguous } from './dom'
 import type { PageContext, PlatformGuide, Step } from './types'
 
 const CALLBACK_URL = 'https://social.nanybot.com/integrations/social/facebook'
@@ -25,6 +25,11 @@ const KEYS = 4
 const NAME_LIMIT = 30
 
 const appUrl = (id: string, path: string) => `${ORIGIN}/apps/${id}/${path}`
+
+// Steps with nothing to decide. Login, passwords, the app name, accepting
+// Meta's terms and copying keys are always left to the user.
+const wizard = (after?: string) => ({ repeatable: true, after })
+const nextRule = (after?: string) => (unambiguous('Next') ? wizard(after) : undefined)
 
 const click = (id: string, part: number, title: string, instruction: string, target?: HTMLElement, more?: Partial<Step>): Step => ({
   id,
@@ -86,22 +91,27 @@ function creationStep(): Step {
   if (pageHas('Add use cases')) {
     if (next && enabled(next)) {
       return click('use-case-next', CREATE, 'Continue', 'Click Next.', next, {
-        note: 'Only "Manage everything on your Page" should be ticked.'
+        note: 'Only "Manage everything on your Page" should be ticked.',
+        autoRule: nextRule('use-case')
       })
     }
     const card = labelled('[role="button"]', 'Manage everything on your Page')
-    if (card) return click('use-case', CREATE, 'Choose what the app does', 'Click "Manage everything on your Page".', card)
+    if (card) return click('use-case', CREATE, 'Choose what the app does', 'Click "Manage everything on your Page".', card, { autoRule: wizard() })
     const filter = labelledStart('input[type="radio"]', 'Content management')
-    return click('use-case-filter', CREATE, 'Choose what the app does', 'Click "Content management".', filter)
+    return click('use-case-filter', CREATE, 'Choose what the app does', 'Click "Content management".', filter, { autoRule: wizard() })
   }
 
   if (pageHas('Which business portfolio')) {
-    if (next && enabled(next)) return click('business-next', CREATE, 'Continue', 'Click Next.', next)
+    if (next && enabled(next)) {
+      return click('business-next', CREATE, 'Continue', 'Click Next.', next, { autoRule: nextRule('business') })
+    }
     const skip = labelled('input[type="radio"]', "I don't want to connect a business portfolio yet.")
-    return click('business', CREATE, 'Business portfolio', 'Choose "I don\'t want to connect a business portfolio yet".', skip)
+    return click('business', CREATE, 'Business portfolio', 'Choose "I don\'t want to connect a business portfolio yet".', skip, { autoRule: wizard() })
   }
 
-  if (pageHas('Publishing requirements')) return click('requirements', CREATE, 'Continue', 'Click Next.', next)
+  if (pageHas('Publishing requirements')) {
+    return click('requirements', CREATE, 'Continue', 'Click Next.', next, { autoRule: nextRule() })
+  }
 
   if (pageHas('By proceeding')) {
     return click('create', CREATE, 'Create your app', 'Check the details, then click "Create app".', button('Create app'), {
@@ -113,7 +123,7 @@ function creationStep(): Step {
 
 function permissionStep(id: string): Step {
   const done = button('Take tour') && button('Done')
-  if (done) return click('tour', ALLOW, 'Close the pop-up', 'Click "Done".', done)
+  if (done) return click('tour', ALLOW, 'Close the pop-up', 'Click "Done".', done, { autoRule: wizard() })
 
   const rows = PERMISSIONS.map((name) => ({ name, row: textElement(name)?.closest('tr') }))
   if (rows.every(({ row }) => !row)) return waiting(ALLOW)
@@ -123,7 +133,8 @@ function permissionStep(id: string): Step {
     if (add) {
       const left = rows.filter((r) => r.row && button('Add', r.row)).length
       return click(`add-${name}`, ALLOW, 'Allow posting', `Click "Add" next to ${name}.`, add, {
-        note: `${left} left to add.`
+        note: `${left} left to add.`,
+        autoRule: wizard()
       })
     }
   }
@@ -146,7 +157,8 @@ function permissionStep(id: string): Step {
     kind: 'info',
     title: 'Posting is allowed',
     instruction: 'All permissions are added.',
-    links: [{ label: 'Next: connect to Nany', url: connect }]
+    links: [{ label: 'Next: connect to Nany', url: connect }],
+    autoRule: { link: connect }
   }
 }
 
@@ -167,11 +179,15 @@ function callbackStep(id: string, page: PageContext): Step {
       target: input,
       field: input,
       fill: { label, value: CALLBACK_URL, pressEnter: true },
-      copyFirst: [`${id}:callback`]
+      copyFirst: [`${id}:callback`],
+      autoRule: wizard()
     }
   }
   if (page.unsaved(label)) {
-    return click('callback-save', CONNECT, 'Save it', 'Click "Save Changes".', button('Save Changes'), { links: [skip] })
+    return click('callback-save', CONNECT, 'Save it', 'Click "Save Changes".', button('Save Changes'), {
+      links: [skip],
+      autoRule: unambiguous('Save Changes') ? wizard('callback') : undefined
+    })
   }
   return {
     id: 'callback-done',
@@ -179,7 +195,8 @@ function callbackStep(id: string, page: PageContext): Step {
     kind: 'info',
     title: 'Connected to Nany',
     instruction: 'The address is saved.',
-    links: [{ label: 'Next: get your keys', url: skip.url }]
+    links: [{ label: 'Next: get your keys', url: skip.url }],
+    autoRule: { link: skip.url }
   }
 }
 
@@ -200,11 +217,14 @@ function keysStep(id: string, page: PageContext): Step {
       target: privacy,
       field: privacy,
       fill: { label, value: PRIVACY_URL },
-      copyFirst: [`${id}:privacy`]
+      copyFirst: [`${id}:privacy`],
+      autoRule: wizard()
     }
   }
   if (page.unsaved(label)) {
-    return click('privacy-save', KEYS, 'Save it', 'Click "Save changes" at the bottom.', button('Save changes'))
+    return click('privacy-save', KEYS, 'Save it', 'Click "Save changes" at the bottom.', button('Save changes'), {
+      autoRule: unambiguous('Save changes') ? wizard('privacy') : undefined
+    })
   }
 
   const appId = idInput.value
@@ -213,6 +233,7 @@ function keysStep(id: string, page: PageContext): Step {
     const show = nearby(secretInput, (root) => button('Show', root))
     return click('show-secret', KEYS, 'Get your keys', 'Copy your App ID below, then click "Show" next to App secret.', show, {
       copyFirst: [`${appId}:appId`],
+      autoRule: {},
       note: 'Facebook may ask for your password. If the secret does not appear below after that, copy it from the page.',
       keys: { appId }
     })
@@ -239,7 +260,9 @@ function resolve(page: PageContext): Step {
     const create = button('Create App')
     if (!create) return waiting(CREATE)
     return click('start', CREATE, 'Start a new app', 'Click "Create App".', create, {
-      note: 'Already made your app? Click it in the list instead.'
+      note: 'Already made your app? Click it in the list instead.',
+      // With existing apps, creating another one is the user's choice.
+      autoRule: pageHas('All Apps (0)') && unambiguous('Create App') ? {} : undefined
     })
   }
   if (path.startsWith('/apps/creation')) return creationStep()
@@ -247,7 +270,11 @@ function resolve(page: PageContext): Step {
   const [, id, rest = ''] = path.match(/^\/apps\/(\d+)(\/.*)?$/) ?? []
   if (!id) {
     const myApps = button('My Apps')
-    if (myApps) return click('my-apps', CREATE, 'Open your apps', 'Click "My Apps".', myApps)
+    if (myApps) {
+      return click('my-apps', CREATE, 'Open your apps', 'Click "My Apps".', myApps, {
+        autoRule: unambiguous('My Apps') ? {} : undefined
+      })
+    }
     const login = button('Login')
     if (login) {
       return click('login', CREATE, 'Your turn: log in', 'Click "Login" and sign in yourself.', login, {
@@ -281,7 +308,7 @@ function resolve(page: PageContext): Step {
     'Allow your app to post',
     'Click "Customize the Manage everything on your Page use case".',
     text?.closest<HTMLElement>('[role="button"], a') ?? text,
-    { links: [{ label: 'Take me there', url: permissionsUrl }] }
+    { links: [{ label: 'Take me there', url: permissionsUrl }], autoRule: {} }
   )
 }
 

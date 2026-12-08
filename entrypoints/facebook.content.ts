@@ -1,4 +1,5 @@
-import { labelsOf, fillField, norm } from '@/lib/guide/dom'
+import { isActing } from '@/lib/guide/auto'
+import { enabled, fillField, labelsOf, norm, pressButton } from '@/lib/guide/dom'
 import { facebook } from '@/lib/guide/facebook'
 import { createHighlighter } from '@/lib/guide/highlight'
 import type { GuideMessage, Step, StepView } from '@/lib/guide/types'
@@ -12,6 +13,7 @@ export default defineContentScript({
     const edited = new Set<string>()
     let path = location.pathname
     let lastAsked = 0
+    let visit = Date.now()
     // Each box is filled once, so a user who clears it can type their own.
     const autoFilled = new WeakSet<HTMLInputElement>()
 
@@ -35,8 +37,15 @@ export default defineContentScript({
       if (location.pathname !== path) {
         path = location.pathname
         edited.clear()
+        visit = Date.now()
       }
       return facebook.resolve({ url: new URL(location.href), unsaved: (label) => edited.has(norm(label)) })
+    }
+
+    const autoOf = ({ id, autoRule: rule }: Step): StepView['auto'] => {
+      if (!rule) return undefined
+      const scope = rule.repeatable ? `${visit}|${path}` : path
+      return { key: `${scope}|${id}`, after: rule.after && `${scope}|${rule.after}`, link: rule.link }
     }
 
     browser.runtime.onMessage.addListener((message: GuideMessage, _sender, sendResponse) => {
@@ -48,12 +57,24 @@ export default defineContentScript({
           step = current()
         }
         lastAsked = Date.now()
+        const auto = autoOf(step)
+        const acting = isActing(auto, message.done, message.clickForMe)
         // While something must be copied in the panel, only the panel glows.
-        const copying = step.copyFirst?.some((key) => !message.copied.includes(key))
-        const tag = step.fill?.pressEnter ? 'Paste here, then press Enter' : step.copyFirst && step.fill ? 'Paste here' : TAGS[step.kind]
+        const copying = !acting && step.copyFirst?.some((key) => !message.copied.includes(key))
+        let tag = TAGS[step.kind]
+        if (acting) tag = step.fill ? 'Filling this for you' : 'Clicking this for you'
+        else if (step.fill?.pressEnter) tag = 'Paste here, then press Enter'
+        else if (step.fill) tag = 'Paste here'
         highlighter.show(step.id, copying ? undefined : step.target, tag)
-        const { target: _target, field: _field, autoFill: _autoFill, ...view } = step
-        sendResponse(view satisfies StepView)
+        const { target: _target, field: _field, autoFill: _autoFill, autoRule: _autoRule, ...view } = step
+        sendResponse({ ...view, auto } satisfies StepView)
+      } else if (message.type === 'guide:auto') {
+        // The page may have changed during the pause; act only on the same step.
+        if (step.id === message.id) {
+          if (step.field && step.fill) fillField(step.field, step.fill.value, step.fill.pressEnter)
+          else if (step.target && enabled(step.target)) pressButton(step.target)
+        }
+        sendResponse(true)
       } else if (message.type === 'guide:fill' && step.field && step.fill) {
         fillField(step.field, step.fill.value, step.fill.pressEnter)
         sendResponse(true)
