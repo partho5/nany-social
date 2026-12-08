@@ -10,6 +10,8 @@ export interface Platform {
   /** SVG path on a 24x24 canvas; without one, `letters` is shown. */
   icon?: string
   letters?: string
+  /** The icon is itself a circle, so it fills the badge without a background. */
+  round?: boolean
   guide?: PlatformGuide
 }
 
@@ -20,7 +22,7 @@ const brand = (name: string, { hex, path }: { hex: string; path: string }): Plat
 })
 
 export const platforms: Platform[] = [
-  { ...brand('Facebook', siFacebook), guide: facebook },
+  { ...brand('Facebook', siFacebook), round: true, guide: facebook },
   brand('Instagram', siInstagram),
   brand('YouTube', siYoutube),
   { name: 'LinkedIn', color: '#0A66C2', letters: 'in' },

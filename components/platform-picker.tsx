@@ -4,9 +4,17 @@ import { useSavedKeys } from '@/lib/saved-keys'
 import { platforms, type Platform } from '@/lib/platforms'
 
 function Badge({ platform }: { platform: Platform }) {
+  // Facebook's mark is already a disc; a second disc behind it would look like a ring.
+  if (platform.round) {
+    return (
+      <svg viewBox="0 0 24 24" className="size-11 shrink-0 fill-current" style={{ color: platform.color }} aria-hidden="true">
+        <path d={platform.icon} />
+      </svg>
+    )
+  }
   return (
     <span
-      className="flex size-10 shrink-0 items-center justify-center rounded-lg font-bold text-white"
+      className="flex size-11 shrink-0 items-center justify-center rounded-full font-bold text-white"
       style={{ background: platform.color }}
     >
       {platform.icon ? (

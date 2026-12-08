@@ -104,3 +104,6 @@ Decisions: on by default with a "Click for me" switch; the user keeps login, pas
 - [x] "Keys saved" mark on the first screen; "Set up again"; "Delete from this computer"
 - [x] Use `config.appName` wherever the product is named
 - [x] Update tests, README and AGENTS.md; commit (no push)
+
+## Phase 14: circular platform icons
+- [x] Make the platform icons on the first screen circles; rebuild, check, commit
