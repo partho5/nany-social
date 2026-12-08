@@ -52,3 +52,4 @@ Tasks:
 - [x] Panel shows the address as a glowing link when the user is elsewhere
 - [x] On that page, highlight "My Apps"
 - [x] Test and rebuild
+- [x] Signed out: highlight "Login" as a "your turn" step

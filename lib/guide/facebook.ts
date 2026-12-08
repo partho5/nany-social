@@ -218,6 +218,13 @@ function resolve(page: PageContext): Step {
   if (!id) {
     const myApps = button('My Apps')
     if (myApps) return click('my-apps', CREATE, 'Open your apps', 'Click "My Apps".', myApps)
+    const login = button('Login')
+    if (login) {
+      return click('login', CREATE, 'Your turn: log in', 'Click "Login" and sign in yourself.', login, {
+        kind: 'manual',
+        note: 'The guide carries on by itself once you are in.'
+      })
+    }
     // Narrow windows can tuck the link away, so offer the way in from the panel.
     return {
       id: 'elsewhere',
