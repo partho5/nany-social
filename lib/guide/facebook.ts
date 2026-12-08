@@ -216,6 +216,9 @@ function resolve(page: PageContext): Step {
 
   const [, id, rest = ''] = path.match(/^\/apps\/(\d+)(\/.*)?$/) ?? []
   if (!id) {
+    const myApps = button('My Apps')
+    if (myApps) return click('my-apps', CREATE, 'Open your apps', 'Click "My Apps".', myApps)
+    // Narrow windows can tuck the link away, so offer the way in from the panel.
     return {
       id: 'elsewhere',
       part: CREATE,
@@ -247,7 +250,7 @@ function resolve(page: PageContext): Step {
 
 export const facebook: PlatformGuide = {
   name: 'Facebook',
-  startUrl: `${ORIGIN}/apps/`,
+  startUrl: `${ORIGIN}/`,
   parts: ['Create the app', 'Allow posting', 'Connect to Nany', 'Get your keys'],
   resolve
 }

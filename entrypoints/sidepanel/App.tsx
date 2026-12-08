@@ -27,11 +27,13 @@ async function readScreen(copied: string[]): Promise<Screen> {
   const url = tab?.url ? new URL(tab.url) : undefined
   if (url?.hostname === 'www.facebook.com' && url.pathname.startsWith('/login')) return { kind: 'login' }
   if (url?.hostname !== 'developers.facebook.com' || tab?.id === undefined) return { kind: 'away' }
+  // Not an error while the page is still loading.
+  const loading = tab.status !== 'complete'
   try {
     const step: StepView | undefined = await browser.tabs.sendMessage(tab.id, { type: 'guide:state', copied })
     return step ? { kind: 'step', step } : { kind: 'loading' }
   } catch {
-    return { kind: 'reload' }
+    return { kind: loading ? 'loading' : 'reload' }
   }
 }
 
@@ -227,8 +229,8 @@ function App() {
         {screen.kind === 'away' && (
           <Message
             title="Let's get your Facebook keys"
-            text="We will point at every button you need. You just follow."
-            action="Start"
+            text="We will point at every button you need. Start by opening this page:"
+            action={facebook.startUrl}
             onAction={() => void browser.tabs.create({ url: facebook.startUrl })}
           />
         )}

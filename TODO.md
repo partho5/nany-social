@@ -46,3 +46,9 @@ Tasks:
 ## Phase 4: extension icon
 - [x] Make 16/32/48/96/128 icons from the Nany Bot logo
 - [x] Rebuild and check the icons
+
+## Phase 5: start from the developer home page
+- [x] Look at https://developers.facebook.com/ and find "My Apps"
+- [x] Panel shows the address as a glowing link when the user is elsewhere
+- [x] On that page, highlight "My Apps"
+- [x] Test and rebuild
