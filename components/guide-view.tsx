@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { browser } from '#imports'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import type { GuideMessage, PlatformGuide, StepView } from '@/lib/guide/types'
 
 type Screen =
@@ -68,14 +67,14 @@ function useScreen(guide: PlatformGuide, copied: string[], active: boolean) {
 }
 
 /** Makes the one control the user should press next impossible to miss. */
-function Spotlight({ on, tag = 'Click here', children }: { on?: boolean; tag?: string; children: ReactNode }) {
+function Spotlight({ on, children }: { on?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (on) ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }, [on])
   return (
     <div ref={ref} data-spot={on ? 'true' : undefined} className="space-y-2 text-center">
-      {on && <span className="spot-tag">{tag}</span>}
+      {on && <span className="spot-tag">Click here</span>}
       <div className={on ? 'spot' : undefined}>{children}</div>
     </div>
   )
@@ -150,8 +149,6 @@ function StepCard({
   next?: string
   onCopied: (key: string) => void
 }) {
-  const [typed, setTyped] = useState(step.fill?.suggested ?? '')
-  const value = step.fill?.value ?? typed.trim()
 
   return (
     <>
@@ -167,34 +164,15 @@ function StepCard({
 
           {step.fill && (
             <div className="space-y-2">
-              {step.fill.value ? (
-                <CopyRow
-                  label={step.fill.label}
-                  value={step.fill.value}
-                  spot={next !== undefined}
-                  onCopied={() => next && onCopied(next)}
-                />
-              ) : (
-                <Spotlight on={!value} tag="Type here">
-                  <Input
-                    aria-label={step.fill.label}
-                    placeholder={step.fill.label}
-                    maxLength={step.fill.maxLength}
-                    value={typed}
-                    onChange={(e) => setTyped(e.target.value)}
-                  />
-                </Spotlight>
-              )}
-              <Spotlight on={!step.fill.value && !!value}>
-                <Button
-                  variant={step.fill.value ? 'ghost' : 'default'}
-                  className="w-full"
-                  disabled={!value}
-                  onClick={() => void send({ type: 'guide:fill', value })}
-                >
-                  Fill this for me
-                </Button>
-              </Spotlight>
+              <CopyRow
+                label={step.fill.label}
+                value={step.fill.value}
+                spot={next !== undefined}
+                onCopied={() => next && onCopied(next)}
+              />
+              <Button variant="ghost" className="w-full" onClick={() => void send({ type: 'guide:fill' })}>
+                Fill this for me
+              </Button>
             </div>
           )}
 

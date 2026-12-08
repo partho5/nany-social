@@ -12,6 +12,8 @@ export default defineContentScript({
     const edited = new Set<string>()
     let path = location.pathname
     let lastAsked = 0
+    // Each box is filled once, so a user who clears it can type their own.
+    const autoFilled = new WeakSet<HTMLInputElement>()
 
     ctx.addEventListener(
       document,
@@ -38,19 +40,22 @@ export default defineContentScript({
     }
 
     browser.runtime.onMessage.addListener((message: GuideMessage, _sender, sendResponse) => {
-      const step = current()
+      let step = current()
       if (message.type === 'guide:state') {
+        if (step.field && step.autoFill && !autoFilled.has(step.field)) {
+          autoFilled.add(step.field)
+          fillField(step.field, step.autoFill)
+          step = current()
+        }
         lastAsked = Date.now()
         // While something must be copied in the panel, only the panel glows.
         const copying = step.copyFirst?.some((key) => !message.copied.includes(key))
         const tag = step.fill?.pressEnter ? 'Paste here, then press Enter' : step.copyFirst && step.fill ? 'Paste here' : TAGS[step.kind]
-        // The same when the panel holds a ready-made value to fill in.
-        const inPanel = copying || step.fill?.suggested !== undefined
-        highlighter.show(step.id, inPanel ? undefined : step.target, tag)
-        const { target: _target, field: _field, ...view } = step
+        highlighter.show(step.id, copying ? undefined : step.target, tag)
+        const { target: _target, field: _field, autoFill: _autoFill, ...view } = step
         sendResponse(view satisfies StepView)
       } else if (message.type === 'guide:fill' && step.field && step.fill) {
-        fillField(step.field, step.fill.value ?? message.value, step.fill.pressEnter)
+        fillField(step.field, step.fill.value, step.fill.pressEnter)
         sendResponse(true)
       } else if (message.type === 'guide:show') {
         highlighter.scroll()

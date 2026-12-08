@@ -63,14 +63,16 @@ function creationStep(): Step {
         part: CREATE,
         kind: 'type',
         title: 'Name your app',
-        instruction: 'Give your app a name. We suggested one, and you can change it.',
-        note: `Up to ${NAME_LIMIT} characters. Avoid words like "Facebook" or "FB".`,
+        instruction: 'Type a name for your app in the highlighted box.',
+        note: `For example: ${suggestedAppName(NAME_LIMIT)}. Up to ${NAME_LIMIT} characters, without words like "Facebook" or "FB".`,
         target: name,
         field: name,
-        fill: { label: 'App name', suggested: suggestedAppName(NAME_LIMIT), maxLength: NAME_LIMIT }
+        autoFill: suggestedAppName(NAME_LIMIT)
       }
     }
-    return click('details-next', CREATE, 'Continue', 'Check the email address, then click Next.', next)
+    return click('details-next', CREATE, 'Continue', 'Your app name is filled in, and you can change it. Check the email, then click Next.', next, {
+      note: 'If Next stays grey, delete the name and type it yourself.'
+    })
   }
 
   if (pageHas('Add use cases')) {

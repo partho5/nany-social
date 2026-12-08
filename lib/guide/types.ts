@@ -10,15 +10,8 @@ export interface StepView {
   note?: string
   /** 'manual' steps are done by the user alone; the guide only waits. */
   kind: 'click' | 'type' | 'manual' | 'info'
-  /** What to type. Without `value`, the user chooses it in the side panel. */
-  fill?: {
-    label: string
-    value?: string
-    /** Pre-filled in the side panel, where the user may change it. */
-    suggested?: string
-    maxLength?: number
-    pressEnter?: boolean
-  }
+  /** A fixed value to copy, or to have typed with "Fill this for me". */
+  fill?: { label: string; value: string; pressEnter?: boolean }
   /** Shortcuts the side panel offers as buttons. */
   links?: { label: string; url: string }[]
   keys?: { appId: string; secret?: string }
@@ -32,8 +25,10 @@ export interface StepView {
 export interface Step extends StepView {
   /** Element to highlight. */
   target?: HTMLElement
-  /** Field that "Fill this for me" types into. */
+  /** Field that the guide types into. */
   field?: HTMLInputElement
+  /** Typed into `field` right away, without the user asking. */
+  autoFill?: string
 }
 
 export interface PageContext {
@@ -53,5 +48,5 @@ export interface PlatformGuide {
 
 export type GuideMessage =
   | { type: 'guide:state'; copied: string[] }
-  | { type: 'guide:fill'; value: string }
+  | { type: 'guide:fill' }
   | { type: 'guide:show' }

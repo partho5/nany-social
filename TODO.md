@@ -60,3 +60,7 @@ Tasks:
 - [x] Choosing a platform starts its guide; a back button returns to the list
 - [x] Facebook app name pre-filled, fitted to Facebook's 30-character limit
 - [x] Test and rebuild
+
+## Phase 7: app name typed straight into Facebook
+- [x] Fill the Facebook "App name" box automatically; remove the name box from the panel
+- [x] Test, check on the real form (without creating an app), rebuild
