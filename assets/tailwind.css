@@ -123,7 +123,15 @@
   }
 }
 
-/* Same colour as the highlight drawn on the platform's page. */
+/* Same colours as the highlight on the platform's page: pink is the user's
+   turn, blue is the guide acting. */
+.ours {
+  border-radius: 8px;
+  background: #2457ff;
+  color: #fff;
+  font-weight: 600;
+  padding: 8px 10px;
+}
 .spot {
   border-radius: 10px;
   outline: 3px solid #ff1493;

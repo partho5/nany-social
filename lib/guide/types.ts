@@ -21,7 +21,7 @@ export interface StepView {
    */
   copyFirst?: string[]
   /** Set when there is nothing to decide, so the guide may do this step itself. */
-  auto?: { key: string; after?: string; link?: string }
+  auto?: { key: string; after?: string; link?: string; delay?: number; needsTerms?: boolean }
 }
 
 export interface Step extends StepView {
@@ -39,6 +39,10 @@ export interface Step extends StepView {
     repeatable?: boolean
     /** Open this address instead of clicking on the page. */
     link?: string
+    /** A longer pause with a Stop button, for steps the user may not want. */
+    delay?: number
+    /** Only once the user has accepted the platform's terms in the panel. */
+    needsTerms?: boolean
   }
 }
 
@@ -54,11 +58,13 @@ export interface PlatformGuide {
   /** A sign-in page outside the guide's own site. */
   isLoginPage: (url: URL) => boolean
   parts: string[]
+  /** Terms that a step accepts, shown with a tick box before the guide may do it. */
+  terms: { label: string; links: { label: string; url: string }[] }
   resolve: (page: PageContext) => Step
 }
 
 export type GuideMessage =
-  | { type: 'guide:state'; copied: string[]; done: Record<string, number>; clickForMe: boolean }
+  | { type: 'guide:state'; copied: string[]; done: Record<string, number>; clickForMe: boolean; accepted: boolean }
   | { type: 'guide:auto'; id: string }
   | { type: 'guide:fill' }
   | { type: 'guide:show' }

@@ -26,8 +26,8 @@ const NAME_LIMIT = 30
 
 const appUrl = (id: string, path: string) => `${ORIGIN}/apps/${id}/${path}`
 
-// Steps with nothing to decide. Login, passwords, the app name, accepting
-// Meta's terms and copying keys are always left to the user.
+// Steps with nothing to decide. Login, passwords, the app name and copying keys
+// are left to the user; accepting Meta's terms needs their tick in the panel.
 const wizard = (after?: string) => ({ repeatable: true, after })
 const nextRule = (after?: string) => (unambiguous('Next') ? wizard(after) : undefined)
 
@@ -115,7 +115,8 @@ function creationStep(): Step {
 
   if (pageHas('By proceeding')) {
     return click('create', CREATE, 'Create your app', 'Check the details, then click "Create app".', button('Create app'), {
-      note: 'By clicking it you accept the Meta Platform Terms and Developer Policies.'
+      note: 'There is no separate accept button: clicking "Create app" accepts the Meta Platform Terms and Developer Policies.',
+      autoRule: unambiguous('Create app') ? { repeatable: true, delay: 3000, needsTerms: true } : undefined
     })
   }
   return waiting(CREATE)
@@ -261,8 +262,8 @@ function resolve(page: PageContext): Step {
     if (!create) return waiting(CREATE)
     return click('start', CREATE, 'Start a new app', 'Click "Create App".', create, {
       note: 'Already made your app? Click it in the list instead.',
-      // With existing apps, creating another one is the user's choice.
-      autoRule: pageHas('All Apps (0)') && unambiguous('Create App') ? {} : undefined
+      // Someone with an app already may prefer it, so allow time to stop.
+      autoRule: unambiguous('Create App') ? { delay: 3000 } : undefined
     })
   }
   if (path.startsWith('/apps/creation')) return creationStep()
@@ -317,5 +318,12 @@ export const facebook: PlatformGuide = {
   startUrl: `${ORIGIN}/`,
   isLoginPage: (url) => url.hostname === 'www.facebook.com' && url.pathname.startsWith('/login'),
   parts: ['Create the app', 'Allow posting', 'Connect to Nany', 'Get your keys'],
+  terms: {
+    label: "I accept Meta's terms, create the app for me",
+    links: [
+      { label: 'Platform Terms', url: `${ORIGIN}/terms` },
+      { label: 'Developer Policies', url: `${ORIGIN}/devpolicy` }
+    ]
+  },
   resolve
 }

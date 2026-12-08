@@ -78,3 +78,11 @@ Decisions: on by default with a "Click for me" switch; the user keeps login, pas
 - [x] Test on replica pages, including a button that ignores automatic clicks
 - [x] Check automatic clicks on the real creation screens (without creating an app)
 - [x] Rebuild
+
+## Phase 10: make it obvious who clicks
+- [x] Blue "Clicking…" for the guide, pink "Your turn: click here" for the user, on the page and in the panel
+- [x] Keep "Clicking…" through slow loading (10s, was 3s); then say it did not go through
+- [x] First "Create App": click it even with existing apps, after 3 seconds, with a Stop button
+- [x] Final "Create app" stays with the user; say that clicking it accepts Meta's terms
+- [x] Test and rebuild
+- [x] Tick box "I accept Meta's terms, create the app for me" (off until ticked); then click the final "Create app" after 3 seconds with Stop

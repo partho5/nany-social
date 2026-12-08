@@ -80,7 +80,7 @@ function Spotlight({ on, children }: { on?: boolean; children: ReactNode }) {
   }, [on])
   return (
     <div ref={ref} data-spot={on ? 'true' : undefined} className="space-y-2 text-center">
-      {on && <span className="spot-tag">Click here</span>}
+      {on && <span className="spot-tag">Your turn: click here</span>}
       <div className={on ? 'spot' : undefined}>{children}</div>
     </div>
   )
@@ -149,12 +149,16 @@ function StepCard({
   step,
   next,
   acting,
+  failed,
+  onStop,
   onCopied
 }: {
   guide: PlatformGuide
   step: StepView
   next?: string
   acting: boolean
+  failed: boolean
+  onStop?: () => void
   onCopied: (key: string) => void
 }) {
 
@@ -169,7 +173,17 @@ function StepCard({
         </CardHeader>
         <CardContent className="space-y-3">
           <p className="text-base">{step.instruction}</p>
-          {acting && <p className="font-semibold text-[#ff1493]">Doing this for you…</p>}
+          {acting && (
+            <div className="ours flex items-center gap-2">
+              <p className="flex-1">{step.fill ? 'Filling…' : 'Clicking…'} nothing for you to do.</p>
+              {onStop && (
+                <Button variant="outline" size="sm" className="text-foreground" onClick={onStop}>
+                  Stop
+                </Button>
+              )}
+            </div>
+          )}
+          {failed && <p className="font-semibold text-[#ff1493]">That did not go through. Your turn.</p>}
 
           {step.fill && (
             <div className="space-y-2">
@@ -215,10 +229,15 @@ export function GuideView({ guide, active }: { guide: PlatformGuide; active: boo
   const [copied, setCopied] = useState<string[]>([])
   const [done, setDone] = useState<Done>({})
   const [clickForMe, setClickForMe] = useState(true)
-  const { screen, keys } = useScreen(guide, { copied, done, clickForMe }, active)
+  const [accepted, setAccepted] = useState(false)
+  const { screen, keys } = useScreen(guide, { copied, done, clickForMe, accepted }, active)
   const step = screen.kind === 'step' ? screen.step : undefined
-  const acting = isActing(step?.auto, done, clickForMe)
+  const acting = isActing(step?.auto, done, clickForMe, accepted)
   const next = acting ? undefined : step?.copyFirst?.find((key) => !copied.includes(key))
+  const auto = step?.auto
+  const failed = clickForMe && !acting && !!auto && (done[auto.key] ?? 0) > 0
+  const stoppable = acting && auto?.delay && !(auto.key in done) ? auto.key : undefined
+  const stop = stoppable ? () => setDone((old) => ({ ...old, [stoppable]: 0 })) : undefined
 
   // Do the step after a pause, once. A change of step cancels the timer.
   const pending = active && acting && step?.auto && !(step.auto.key in done) ? step.auto.key : undefined
@@ -228,7 +247,7 @@ export function GuideView({ guide, active }: { guide: PlatformGuide; active: boo
       setDone((old) => ({ ...old, [pending]: Date.now() }))
       const link = step.auto?.link
       void (link ? browser.tabs.update({ url: link }) : send({ type: 'guide:auto', id: step.id }))
-    }, PAUSE_MS)
+    }, step.auto?.delay ?? PAUSE_MS)
     return () => clearTimeout(timer)
   }, [pending])
   const markCopied = (key: string) => setCopied((old) => (old.includes(key) ? old : [...old, key]))
@@ -240,7 +259,23 @@ export function GuideView({ guide, active }: { guide: PlatformGuide; active: boo
           <span className="font-medium">Click for me</span>
           <span className="text-xs text-muted-foreground">when there is nothing to decide</span>
         </label>
-        {screen.kind === 'step' && <StepCard key={screen.step.id} guide={guide} step={screen.step} next={next} acting={acting} onCopied={markCopied} />}
+        {clickForMe && (
+          <div className="rounded-lg border px-3 py-2">
+            <label className="flex items-start gap-2">
+              <input type="checkbox" className="mt-1" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+              <span className="font-medium">{guide.terms.label}</span>
+            </label>
+            <p className="pl-5 text-xs text-muted-foreground">
+              Read:{' '}
+              {guide.terms.links.map((link) => (
+                <a key={link.url} href={link.url} target="_blank" rel="noreferrer" className="mr-2 underline">
+                  {link.label}
+                </a>
+              ))}
+            </p>
+          </div>
+        )}
+        {screen.kind === 'step' && <StepCard key={screen.step.id} guide={guide} step={screen.step} next={next} acting={acting} failed={failed} onStop={stop} onCopied={markCopied} />}
         {screen.kind === 'away' && (
           <Message
             title={`Let's get your ${guide.name} keys`}
@@ -260,7 +295,7 @@ export function GuideView({ guide, active }: { guide: PlatformGuide; active: boo
             onAction={() => void browser.tabs.reload()}
           />
         )}
-        {screen.kind === 'loading' && <p className="text-muted-foreground">Loading…</p>}
+        {screen.kind === 'loading' && <p className="ours">Loading… please wait.</p>}
 
         {keys && (
           <Card>

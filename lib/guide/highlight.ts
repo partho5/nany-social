@@ -1,19 +1,23 @@
-const COLOR = '#ff1493'
+// Pink asks the user to act; blue says the guide is acting.
+const YOURS = '#ff1493'
+const OURS = '#2457ff'
 
 export function createHighlighter() {
   const host = document.createElement('div')
   const shadow = host.attachShadow({ mode: 'closed' })
   shadow.innerHTML = `
     <style>
-      .box { position: fixed; z-index: 2147483647; pointer-events: none; display: none;
-        border: 4px solid ${COLOR}; border-radius: 10px; animation: pulse 1s ease-in-out infinite; }
-      .tag { position: absolute; left: -4px; bottom: calc(100% + 6px); white-space: nowrap;
-        background: ${COLOR}; color: #fff; font: 700 14px/1 system-ui, sans-serif;
+      .box { --c: ${YOURS}; position: fixed; z-index: 2147483647; pointer-events: none; display: none;
+        border: 4px solid var(--c); outline: 2px solid #fff; border-radius: 10px;
+        animation: pulse 1s ease-in-out infinite; }
+      .ours { --c: ${OURS}; }
+      .tag { position: absolute; left: -4px; bottom: calc(100% + 8px); white-space: nowrap;
+        background: var(--c); color: #fff; font: 700 14px/1 system-ui, sans-serif;
         padding: 8px 10px; border-radius: 6px; }
-      .below .tag { bottom: auto; top: calc(100% + 6px); }
+      .below .tag { bottom: auto; top: calc(100% + 8px); }
       @keyframes pulse {
-        0%, 100% { box-shadow: 0 0 0 3px ${COLOR}55, 0 0 12px 4px ${COLOR}88; }
-        50% { box-shadow: 0 0 0 9px ${COLOR}33, 0 0 28px 12px ${COLOR}aa; }
+        0%, 100% { box-shadow: 0 0 12px 4px color-mix(in srgb, var(--c) 55%, transparent); }
+        50% { box-shadow: 0 0 28px 12px color-mix(in srgb, var(--c) 75%, transparent); }
       }
     </style>
     <div class="box"><span class="tag"></span></div>`
@@ -46,13 +50,14 @@ export function createHighlighter() {
   }
 
   return {
-    show(id: string, element: HTMLElement | undefined, label: string) {
+    show(id: string, element: HTMLElement | undefined, label: string, ours = false) {
       if (!element) return hide()
       // Scroll once per step, so the user stays free to scroll elsewhere.
       const isNew = id !== stepId
       stepId = id
       target = element
       tag.textContent = label
+      box.classList.toggle('ours', ours)
       if (!host.isConnected) {
         document.documentElement.append(host)
         follow()

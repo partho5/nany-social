@@ -4,7 +4,12 @@ import { facebook } from '@/lib/guide/facebook'
 import { createHighlighter } from '@/lib/guide/highlight'
 import type { GuideMessage, Step, StepView } from '@/lib/guide/types'
 
-const TAGS = { click: 'Click here', type: 'Type here', manual: 'Your turn', info: 'Look here' }
+const YOUR_TURN = {
+  click: 'Your turn: click here',
+  type: 'Your turn: type here',
+  manual: 'Your turn',
+  info: 'Your turn: look here'
+}
 
 export default defineContentScript({
   matches: ['*://developers.facebook.com/*'],
@@ -45,7 +50,13 @@ export default defineContentScript({
     const autoOf = ({ id, autoRule: rule }: Step): StepView['auto'] => {
       if (!rule) return undefined
       const scope = rule.repeatable ? `${visit}|${path}` : path
-      return { key: `${scope}|${id}`, after: rule.after && `${scope}|${rule.after}`, link: rule.link }
+      return {
+        key: `${scope}|${id}`,
+        after: rule.after && `${scope}|${rule.after}`,
+        link: rule.link,
+        delay: rule.delay,
+        needsTerms: rule.needsTerms
+      }
     }
 
     browser.runtime.onMessage.addListener((message: GuideMessage, _sender, sendResponse) => {
@@ -58,14 +69,14 @@ export default defineContentScript({
         }
         lastAsked = Date.now()
         const auto = autoOf(step)
-        const acting = isActing(auto, message.done, message.clickForMe)
+        const acting = isActing(auto, message.done, message.clickForMe, message.accepted)
         // While something must be copied in the panel, only the panel glows.
         const copying = !acting && step.copyFirst?.some((key) => !message.copied.includes(key))
-        let tag = TAGS[step.kind]
-        if (acting) tag = step.fill ? 'Filling this for you' : 'Clicking this for you'
-        else if (step.fill?.pressEnter) tag = 'Paste here, then press Enter'
-        else if (step.fill) tag = 'Paste here'
-        highlighter.show(step.id, copying ? undefined : step.target, tag)
+        let tag = YOUR_TURN[step.kind]
+        if (acting) tag = step.fill ? 'Filling…' : 'Clicking…'
+        else if (step.fill?.pressEnter) tag = 'Your turn: paste here, then press Enter'
+        else if (step.fill) tag = 'Your turn: paste here'
+        highlighter.show(step.id, copying ? undefined : step.target, tag, acting)
         const { target: _target, field: _field, autoFill: _autoFill, autoRule: _autoRule, ...view } = step
         sendResponse({ ...view, auto } satisfies StepView)
       } else if (message.type === 'guide:auto') {
