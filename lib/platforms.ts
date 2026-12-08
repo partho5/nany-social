@@ -7,8 +7,9 @@ import type { PlatformGuide } from '@/lib/guide/types'
 export interface Platform {
   name: string
   color: string
-  /** SVG path on a 24x24 canvas; without one the first letters are shown. */
+  /** SVG path on a 24x24 canvas; without one, `letters` is shown. */
   icon?: string
+  letters?: string
   guide?: PlatformGuide
 }
 
@@ -22,7 +23,7 @@ export const platforms: Platform[] = [
   { ...brand('Facebook', siFacebook), guide: facebook },
   brand('Instagram', siInstagram),
   brand('YouTube', siYoutube),
-  { name: 'LinkedIn', color: '#0A66C2' },
+  { name: 'LinkedIn', color: '#0A66C2', letters: 'in' },
   brand('X', siX),
   brand('TikTok', siTiktok)
 ]

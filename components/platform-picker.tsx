@@ -12,7 +12,7 @@ function Badge({ platform }: { platform: Platform }) {
           <path d={platform.icon} />
         </svg>
       ) : (
-        platform.name.slice(0, 2).toLowerCase()
+        platform.letters
       )}
     </span>
   )
