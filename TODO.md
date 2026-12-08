@@ -42,3 +42,7 @@ Tasks:
 - [x] Copy steps: panel Copy glows first, then the box on the page
 - [x] Keys: App ID Copy, then Show on the page, then Secret Copy
 - [x] Test on replica pages
+
+## Phase 4: extension icon
+- [x] Make 16/32/48/96/128 icons from the Nany Bot logo
+- [x] Rebuild and check the icons
