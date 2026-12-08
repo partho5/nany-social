@@ -7,7 +7,15 @@ import type { PageContext, PlatformGuide, Step } from './types'
 const CALLBACK_URL = 'https://social.nanybot.com/integrations/social/facebook'
 const PRIVACY_URL = 'https://nanybot.com/privacy'
 const ORIGIN = 'https://developers.facebook.com'
-const PERMISSIONS = ['pages_manage_posts', 'pages_read_engagement', 'pages_show_list']
+// Listed in the page's own order, so the highlight only moves downwards.
+const PERMISSIONS = [
+  'business_management',
+  'pages_manage_engagement',
+  'pages_manage_posts',
+  'pages_read_engagement',
+  'pages_show_list',
+  'read_insights'
+]
 
 const CREATE = 1
 const ALLOW = 2
@@ -107,12 +115,29 @@ function permissionStep(id: string): Step {
   const done = button('Take tour') && button('Done')
   if (done) return click('tour', ALLOW, 'Close the pop-up', 'Click "Done".', done)
 
-  for (const permission of PERMISSIONS) {
-    const row = textElement(permission)?.closest('tr')
-    if (!row) return waiting(ALLOW)
-    const add = button('Add', row)
+  const rows = PERMISSIONS.map((name) => ({ name, row: textElement(name)?.closest('tr') }))
+  if (rows.every(({ row }) => !row)) return waiting(ALLOW)
+
+  for (const { name, row } of rows) {
+    const add = row && button('Add', row)
     if (add) {
-      return click(`add-${permission}`, ALLOW, 'Allow posting', `Click "Add" next to ${permission}.`, add)
+      const left = rows.filter((r) => r.row && button('Add', r.row)).length
+      return click(`add-${name}`, ALLOW, 'Allow posting', `Click "Add" next to ${name}.`, add, {
+        note: `${left} left to add.`
+      })
+    }
+  }
+
+  const connect = appUrl(id, 'business-login/settings/')
+  const missing = rows.filter(({ row }) => !row).map(({ name }) => name)
+  if (missing.length) {
+    return {
+      id: 'permissions-missing',
+      part: ALLOW,
+      kind: 'info',
+      title: 'Some permissions were not found',
+      instruction: `Look for these on the page and click "Add": ${missing.join(', ')}.`,
+      links: [{ label: 'Done? Connect to Nany', url: connect }]
     }
   }
   return {
@@ -121,7 +146,7 @@ function permissionStep(id: string): Step {
     kind: 'info',
     title: 'Posting is allowed',
     instruction: 'All permissions are added.',
-    links: [{ label: 'Next: connect to Nany', url: appUrl(id, 'business-login/settings/') }]
+    links: [{ label: 'Next: connect to Nany', url: connect }]
   }
 }
 

@@ -37,7 +37,7 @@ Menu: `Use cases` > `Customize` on `Manage everything on your Page`.
 URL: `/apps/<app-id>/use_cases/customize/?use_case_enum=PAGES_API`
 
 Each permission is a table row with a `+ Add` button, or `Actions` once added. One click adds it, with no confirmation.
-Needed for posting: `pages_manage_posts` and `pages_read_engagement` (added by the user), `pages_show_list` (already added on a new app). A tour popup (`Take tour` / `Done`) can cover the list.
+Required: `business_management`, `pages_manage_engagement`, `pages_manage_posts`, `pages_read_engagement`, `pages_show_list`, `read_insights`. Some are already added on a new app. A tour popup (`Take tour` / `Done`) can cover the list.
 
 ## How the page is built
 

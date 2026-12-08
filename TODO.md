@@ -64,3 +64,8 @@ Tasks:
 ## Phase 7: app name typed straight into Facebook
 - [x] Fill the Facebook "App name" box automatically; remove the name box from the panel
 - [x] Test, check on the real form (without creating an app), rebuild
+
+## Phase 8: all six permissions
+- [x] Confirm all six are on the Facebook permissions screen (read-only)
+- [x] Guide adds all six, top to bottom; a missing one never blocks or counts as done
+- [x] Test and rebuild
