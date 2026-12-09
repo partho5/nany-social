@@ -30,6 +30,8 @@ interface Made {
 const MADE = 'nany-social:youtube-project'
 const DAY = 24 * 60 * 60 * 1000
 const STILL_CREATING = 90_000
+/** A project the guide began creating this long ago is not waited for any more. */
+const RECENT = 10 * 60_000
 
 function recall(): Made | undefined {
   try {
@@ -42,11 +44,17 @@ function recall(): Made | undefined {
 const remember = (made: Made) => localStorage.setItem(MADE, JSON.stringify(made))
 const forget = () => localStorage.removeItem(MADE)
 
-/** Google puts the project's name in the tab title, so this tells whether we are in the guide's project. */
-function inOurProject(made?: Made) {
-  const title = document.title
-  return [projectName(), made?.name, made?.id].some(
-    (name) => !!name && (title.startsWith(`${name} – `) || title.includes(`– ${name} –`))
+/**
+ * Whether we are in the guide's project: its ID is in the address, or its name is in the tab title.
+ * Google shortens long names in the title ("Nany Social auto pu…"), so a shortened name counts too.
+ */
+function inOurProject(projectId: string | null, made?: Made) {
+  if (made && projectId === made.id) return true
+  const parts = document.title.split(' – ')
+  return [projectName(), made?.name].some(
+    (name) =>
+      !!name &&
+      parts.some((part) => part === name || (part.endsWith('…') && part.length > 6 && name.startsWith(part.slice(0, -1))))
   )
 }
 
@@ -403,8 +411,8 @@ function resolve(page: PageContext): Step {
 
   const id = page.url.searchParams.get('project')
   const made = recall()
-  if (!id || !inOurProject(made)) {
-    if (made && id !== made.id) {
+  if (!id || !inOurProject(id, made)) {
+    if (made && id !== made.id && Date.now() - made.at < RECENT) {
       return advance(
         'open-project',
         PROJECT,

@@ -56,7 +56,7 @@ const pages = {
     const path = url.pathname.replace(/\/$/, '') || '/welcome'
     const q = Object.fromEntries(url.searchParams)
     const body = (pages[path] || (() => 'x'))(q)
-    const full = `${path.split('/').pop()} – ${q.project ? (q.project === 'old' ? 'Old project' : NAME) + ' – ' : ''}Google Cloud console`
+    const full = `${path.split('/').pop()} – ${q.project ? (q.project === 'old' ? 'Old project' : 'Nany Social auto pu…') + ' – ' : ''}Google Cloud console`
     r.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><meta charset="utf-8"><title>${full}</title><body style="min-height:1200px">${body}` })
   })
   const sw = ctx.serviceWorkers()[0] || (await ctx.waitForEvent('serviceworker'))
