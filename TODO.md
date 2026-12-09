@@ -137,3 +137,18 @@ Tasks:
 ## Phase 17: lessons for the next platforms (owner's request, 2026-12-09)
 - [x] `docs/lessons-learned.md`: failures and edge cases from Facebook and YouTube, with a checklist for a new platform
 - [x] Link it from `AGENTS.md` (read before adding a platform)
+
+## Phase 18: Instagram guide (started 2026-12-09)
+Postiz offers two Instagram connections (docs.postiz.com/providers/instagram):
+- "Instagram" (Facebook Business): needs an Instagram account linked to a Facebook Page; uses the same Meta app keys as Facebook (`FACEBOOK_APP_ID/SECRET`); callback `/integrations/social/instagram`.
+- "Instagram (Standalone)": professional Instagram account only; its own **Instagram App ID / App Secret** (`INSTAGRAM_APP_ID/SECRET`); callback `/integrations/social/instagram-standalone`.
+Recommended default (needs the owner's confirmation): **Standalone**. Same end result as every platform (two values), no Facebook Page needed.
+
+Tasks:
+- [x] Research Postiz's Instagram setup
+- [ ] Walk the real Meta flow read-only (stop before any "Create app") and record it in `docs/instagram-flow.md`
+- [ ] Share the Meta pieces with Facebook (apps list, create-app screens, password dialog) in one file instead of copying
+- [ ] `lib/guide/instagram.ts`, `entrypoints/instagram.content.ts`, `guide` in `lib/platforms.ts`; callback `callbackUrl('instagram-standalone')`
+- [ ] Replica test in `test/`, including the failures listed in `docs/lessons-learned.md`
+- [ ] Update README, AGENTS.md, lessons-learned; commit
+- [ ] Owner runs it in a fresh profile
