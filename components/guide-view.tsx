@@ -177,7 +177,7 @@ function StepCard({
               )}
             </div>
           )}
-          {failed && <p className="font-semibold text-[#ff1493]">That did not go through. Your turn.</p>}
+          {failed && <p className="font-semibold text-[#ff1493]">Your turn: please do this one yourself.</p>}
 
           {step.fill && (
             <div className="space-y-2">
