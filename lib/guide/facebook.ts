@@ -7,6 +7,8 @@ import { appUrl, ORIGIN, passwordStep, revealKeysStep, startStep, type MetaFlow 
 import type { PageContext, PlatformGuide, Step } from './types'
 
 const CALLBACK_URL = callbackUrl('facebook')
+// Postiz's Instagram connection (through Facebook) comes back to its own address, so the same app lists both.
+const INSTAGRAM_URL = callbackUrl('instagram')
 const PRIVACY_URL = config.privacyUrl
 // Listed in the page's own order, so the highlight only moves downwards.
 const PERMISSIONS = [
@@ -73,27 +75,33 @@ function callbackStep(id: string, page: PageContext): Step {
   const label = 'Valid OAuth Redirect URIs'
   const input = field(label)
   if (!input) return waiting(CONNECT)
-  const added = nearby(input, (root) => (norm((root as HTMLElement).innerText).includes(norm(CALLBACK_URL)) ? true : undefined), 3)
+  const listed = (url: string) =>
+    !!nearby(input, (root) => (norm((root as HTMLElement).innerText).includes(norm(url)) ? true : undefined), 3)
   const skip = { label: 'Already saved? Go to your keys', url: appUrl(id, 'settings/basic/') }
 
-  if (!added) {
+  // Facebook's address first, then Instagram's: one at a time, since the box takes one address.
+  const missing = [
+    { step: 'callback', url: CALLBACK_URL, title: `Add the ${config.appName} address` },
+    { step: 'callback-instagram', url: INSTAGRAM_URL, title: `Add the ${config.appName} Instagram address` }
+  ].find(({ url }) => !listed(url))
+  if (missing) {
     return {
-      id: 'callback',
+      id: missing.step,
       part: CONNECT,
       kind: 'type',
-      title: `Add the ${config.appName} address`,
+      title: missing.title,
       instruction: 'Copy this address, paste it in the highlighted box and press Enter.',
       target: input,
       field: input,
-      fill: { label, value: CALLBACK_URL, pressEnter: true },
-      copyFirst: [`${id}:callback`],
+      fill: { label, value: missing.url, pressEnter: true },
+      copyFirst: [`${id}:${missing.step}`],
       autoRule: wizard()
     }
   }
   if (page.unsaved(label)) {
     return click('callback-save', CONNECT, 'Save it', 'Click "Save Changes".', button('Save Changes'), {
       links: [skip],
-      autoRule: unambiguous('Save Changes') ? wizard('callback') : undefined
+      autoRule: unambiguous('Save Changes') ? wizard('callback-instagram') : undefined
     })
   }
   return {

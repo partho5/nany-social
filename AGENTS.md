@@ -58,10 +58,10 @@ sign-in screen (first-time wizard, then Branding fields) → publish the app →
 pop-up. Facebook and YouTube share `lib/guide/content.ts` (page side) and `lib/guide/helpers.ts` (step builders). Callback
 addresses are `callbackUrl(platformId)` in `lib/config.ts`; the privacy policy address is shared.
 
-Instagram (added 2026-12-09, see `docs/instagram-flow.md`): `lib/guide/instagram.ts`, the "standalone" Instagram login kind. Journey: create the app
-(Meta screens shared with Facebook in `lib/guide/meta.ts`, use case "Manage messaging & content on Instagram") → add the Instagram tester on the roles page →
-Business login settings (callback `callbackUrl('instagram-standalone')`) → Instagram App ID and Secret. Facebook and Instagram share one content script
-(`entrypoints/meta.content.ts`); panel messages carry the platform id.
+Instagram (2026-12-09, see `docs/instagram-flow.md`): **no guide of its own.** The owner chose Postiz's "Instagram" connection, which uses the Facebook
+app's keys. `lib/platforms.ts` gives Instagram `via: facebook`; `components/via-view.tsx` shows a green tick screen with Facebook's keys when they are saved,
+or "Connect Facebook first" with a glowing button when not. The Facebook guide also adds `callbackUrl('instagram')` to the redirect addresses. The standalone
+guide (`lib/guide/instagram.ts`, shares Meta's screens through `lib/guide/meta.ts`) stays in the code base, unused, with `test/instagram.cjs` (not run by `pnpm test`).
 
 Facebook journey: developer home → My Apps → Create App → name → use case → business →
 requirements → overview → password → dashboard → permissions → callback URL → privacy URL → keys.
@@ -132,8 +132,8 @@ real site works.
       (`overviewStep`), the Testing-state `Publish app` dialog, the layout of the secret pop-up (the guide matches `GOCSPX-…` and the
       Client ID anywhere on the page), and clicks on Google's custom drop-down. The Branding page, client form and project page were seen.
 - [ ] Scopes (`Data Access`) are not set by the YouTube guide; decide whether it should.
-- [ ] Owner tests Instagram in a fresh profile. **Not confirmed on the real site**: everything after "Create app" (dashboard row, the Instagram Tester role,
-      `API setup with Instagram login`, `Business login settings`, the Instagram App ID/Secret fields). The create-app screens and the roles page were seen.
+- [ ] Instagram through Facebook: the Instagram permissions (`instagram_basic`, `instagram_content_publish`, …) are not on the Pages permissions page. Decide whether the
+      Facebook guide should add the Instagram use case to the app (not verified on the real site).
 - [ ] Next platforms.
 - Firefox, Edge and Safari scripts come from the template and are untested.
 

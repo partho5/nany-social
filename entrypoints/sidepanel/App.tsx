@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { PlatformPicker } from '@/components/platform-picker'
 import { PlatformView } from '@/components/platform-view'
+import { ViaView } from '@/components/via-view'
 import { Button } from '@/components/ui/button'
 import { config } from '@/lib/config'
 import { platforms, type Platform } from '@/lib/platforms'
@@ -38,6 +39,17 @@ function App() {
         </header>
       ) : (
         <PlatformPicker onPick={pick} />
+      )}
+
+      {current?.via && (
+        <ViaView
+          platform={current.name}
+          source={current.via}
+          onOpenSource={() => {
+            const source = platforms.find((p) => p.guide === current.via)
+            if (source) pick(source)
+          }}
+        />
       )}
 
       {platforms.map(

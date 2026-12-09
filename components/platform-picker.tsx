@@ -52,14 +52,14 @@ export function PlatformPicker({ onPick }: { onPick: (platform: Platform) => voi
           <button
             key={platform.name}
             type="button"
-            disabled={!platform.guide}
+            disabled={!platform.guide && !platform.via}
             onClick={() => onPick(platform)}
             className="flex w-full items-center gap-3 rounded-xl border p-3 text-left enabled:cursor-pointer enabled:hover:bg-muted disabled:opacity-45"
           >
             <Badge platform={platform} />
             <span className="flex-1 text-base font-medium">{platform.name}</span>
-            {platform.guide && <SavedMark platform={platform.guide.id} />}
-            {!platform.guide && <span className="text-xs">Coming soon</span>}
+            {(platform.guide ?? platform.via) && <SavedMark platform={(platform.guide ?? platform.via)!.id} />}
+            {!platform.guide && !platform.via && <span className="text-xs">Coming soon</span>}
           </button>
         ))}
       </div>

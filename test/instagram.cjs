@@ -1,3 +1,5 @@
+// NOT run by `pnpm test`: the standalone Instagram guide is kept in the code base but not offered (see
+// docs/instagram-flow.md); Instagram goes through the Facebook app (test/via.cjs). Re-add it to lib/platforms.ts to use this.
 // Walks the Instagram guide on stand-in Meta pages: create the app with the Instagram use case,
 // add the Instagram tester, the login settings with the callback address, and the keys.
 const { chromium } = require('playwright-core')
@@ -27,7 +29,13 @@ const pages = {
     s1()
   </script>`,
   '/apps/2/dashboard': () => `<p>Dashboard</p><a href="/apps/2/instagram-business/API-Setup/"><span>Customize the Manage messaging &amp; content on Instagram use case</span></a>`,
-  '/apps/2/roles/roles': () => '<p>App roles</p>' + btn('Add People', `onclick="sessionStorage.addPeople = 1"`),
+  '/apps/2/roles/roles': () => `<p>App roles</p><div id="d"></div>${btn('Add People', 'onclick="openDialog()"')}<script>
+    window.openDialog = () => document.getElementById('d').innerHTML = document.getElementById('dlg').innerHTML
+    window.addIt = () => sessionStorage.added = document.getElementById('ui').value
+  </script><template id="dlg"><div role="dialog"><h2>Add people to your app</h2>
+    <input type="radio" name="r" id="r1"><label for="r1">Administrator Can modify all app settings</label>
+    <input type="radio" name="r" id="r2"><label for="r2">Instagram Tester Can test all permissions</label>
+    ${input('ui', 'Username')}<div role="button" onclick="addIt()">Add</div><div role="button">Cancel</div></div></template>`,
   '/apps/2/instagram-business/API-Setup': () => nav + '<p>Set up Instagram business login</p>' + btn('Business login settings', 'onclick="show()"') + `<div id="f"></div><script>
     window.show = () => { f.innerHTML = '${input('u', 'OAuth redirect URIs')}${btn('Save changes', `onclick="sessionStorage.saved = document.getElementById(\\'u\\').value"`)}' +
       '<div>${input('i', 'Instagram app ID', 'value="1234567890123" disabled')}</div><div>${input('x', 'Instagram app secret', 'value="••••••••" disabled')}${btn('Show', `onclick="document.getElementById(\\'x\\').value=\\'${SECRET}\\'"`)}</div>' }
@@ -65,7 +73,8 @@ const pages = {
   }
 
   await panel.getByRole('button', { name: 'Instagram' }).click()
-  check(!(await panel.getByLabel("I accept Meta's terms, create the app for me").isChecked()), "Meta's terms box starts unticked")
+  check(await panel.getByLabel("I accept Meta's terms, create the app for me").isChecked(), "Meta's terms box starts ticked for Instagram")
+  await panel.getByLabel("I accept Meta's terms, create the app for me").uncheck()
   await expect('app name typed; waits for the user to check it', 'Your app name is filled in')
   check((await page.locator('#a').inputValue()).startsWith('Nany Social'), 'app name filled in')
   await page.getByText('Next', { exact: true }).click()
@@ -77,7 +86,17 @@ const pages = {
   check(true, 'after creation the guide opens app roles (testers first)')
   await expect('tells the user to add the Instagram tester', 'choose "Instagram Tester"')
   await page.waitForTimeout(3500)
-  check(!(await page.evaluate(() => sessionStorage.addPeople)), 'Add People is left to the user')
+  check(!(await page.evaluate(() => document.querySelector('[role=dialog]'))), 'Add People is left to the user')
+  await page.getByText('Add People', { exact: true }).click()
+  await expect('dialog: guide says exactly what to type', 'without the @ sign')
+  await expect('and that it is not the Facebook name', 'not your Facebook name')
+  check(await page.locator('#r2').isChecked(), 'the Instagram Tester role was chosen by the guide')
+  check(!(await page.locator('#r1').isChecked()), 'no other role chosen')
+  await page.waitForTimeout(3000)
+  check(!(await page.evaluate(() => sessionStorage.added)), 'nothing added before the user types the username')
+  await page.locator('#ui').fill('my_account')
+  await page.waitForFunction(() => sessionStorage.added === 'my_account', null, { timeout: 20000 })
+  check(true, 'guide clicks Add once the username is typed')
   await panel.getByRole('button', { name: 'Done: continue' }).click()
   await page.waitForURL('**/instagram-business/**', { timeout: 60000 })
   await expect('login settings opened by the guide; callback and keys come next', 'Copy your Instagram App ID below')

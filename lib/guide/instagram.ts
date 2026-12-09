@@ -2,7 +2,7 @@
 // Shares Meta's create-app screens with Facebook (meta.ts). See docs/instagram-flow.md for what was
 // seen on the real site and what was assumed.
 import { callbackUrl, config } from '@/lib/config'
-import { button, field, labelsOf, nearby, norm, textElement, unambiguous } from './dom'
+import { all, button, field, labelledStart, labelsOf, nearby, norm, textElement, unambiguous } from './dom'
 import { advance, click, waiting, wizard } from './helpers'
 import { appUrl, ORIGIN, passwordStep, revealKeysStep, startStep, type MetaFlow } from './meta'
 import type { PageContext, PlatformGuide, Step } from './types'
@@ -42,14 +42,43 @@ function dashboardStep(id: string, page: PageContext): Step {
   })
 }
 
+/** The "Add people to your app" dialog: choose the role, type the username, add. */
+function addPeopleStep(dialog: HTMLElement): Step | undefined {
+  const radio = labelledStart('input[type="radio"]', 'Instagram Tester')
+  if (radio && !(radio as HTMLInputElement).checked) {
+    return click('tester-role', TESTER, 'Choose the role', 'Click "Instagram Tester".', radio, { autoRule: wizard() })
+  }
+  const name = all('input[type="text"], input:not([type])', dialog).find((el) => (el as HTMLInputElement).type !== 'radio') as HTMLInputElement | undefined
+  if (name && !name.value.trim()) {
+    return {
+      id: 'tester-name',
+      part: TESTER,
+      kind: 'type',
+      title: 'Your Instagram username',
+      instruction: 'Type the username of the Instagram account you want to post to, without the @ sign.',
+      note: 'This is the name under your photo on your Instagram profile, not your Facebook name. It must be a Business or Creator account.',
+      target: name
+    }
+  }
+  const add = button('Add', dialog)
+  if (!add) return undefined
+  return click('tester-add', TESTER, 'Send the invitation', 'Click "Add".', add, {
+    note: 'Then accept the invitation in Instagram.',
+    autoRule: unambiguous('Add') ? wizard() : undefined
+  })
+}
+
 function rolesStep(id: string): Step {
+  const dialog = document.querySelector<HTMLElement>('[role="dialog"]')
+  const inDialog = dialog && norm(dialog.innerText).includes('add people to your app') ? addPeopleStep(dialog) : undefined
+  if (inDialog) return inDialog
   return {
     id: 'testers',
     part: TESTER,
     kind: 'click',
     title: 'Add your Instagram account',
-    instruction: 'Click "Add People", choose "Instagram Tester", type your Instagram username and click "Add".',
-    note: 'It must be a Business or Creator Instagram account. Then accept the invitation in Instagram, and come back here.',
+    instruction: 'Click "Add People", choose "Instagram Tester", type the username of the Instagram account you want to post to (without @), then click "Add".',
+    note: 'Use the Instagram username, not your Facebook name. It must be a Business or Creator account. Then accept the invitation in Instagram and come back here.',
     target: button('Add People'),
     links: [
       { label: 'Accept the invitation in Instagram', url: INSTAGRAM_INVITES },
@@ -178,6 +207,8 @@ export const instagram: PlatformGuide = {
   keyLabels: { id: 'Instagram App ID', secret: 'Instagram App Secret' },
   parts: ['Create the app', 'Add your Instagram account', `Connect to ${config.appName}`, 'Get your keys'],
   terms: {
+    // The owner's choice for Instagram: nearly everyone accepts, and the app cannot be made otherwise.
+    acceptedByDefault: true,
     label: "I accept Meta's terms, create the app for me",
     links: [
       { label: 'Platform Terms', url: `${ORIGIN}/terms` },

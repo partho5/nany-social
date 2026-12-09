@@ -22,7 +22,7 @@ const pages = {
     '<tr><td><span>pages_show_list</span></td><td><div role="button">Actions</div></td></tr>' +
     '<tr><td><span>read_insights</span></td><td><div role="button" onclick="this.textContent=\'Actions\'">Add</div></td></tr></table>',
   '/apps/1/business-login/settings': head + `<div><div id="chips"></div>${input('c', 'Valid OAuth Redirect URIs')}</div><div role="button">Save Changes</div>
-    <script>document.getElementById('c').addEventListener('keydown',e=>{if(e.key==='Enter'){document.getElementById('chips').textContent=e.target.value;e.target.value=''}})</script>`,
+    <script>document.getElementById('c').addEventListener('keydown',e=>{if(e.key==='Enter'){document.getElementById('chips').textContent+=' '+e.target.value;e.target.value=''}})</script>`,
   '/apps/1/settings/basic': head + `<div>${input('i', 'App ID', 'value="123456" disabled')}</div>
     <div>${input('x', 'App secret', 'value="••••••••" disabled')}<div role="button" onclick="document.getElementById('x').value=location.search ? 'Odd-Secret.Format_0123456789' : '0123456789abcdef0123456789abcdef'">Show</div></div>
     <div>${input('p', 'Privacy policy URL')}</div><div role="button">Save changes</div>`,
@@ -120,6 +120,8 @@ const pages = {
   await glow('next: connect', 'connect to Nany', false)
   await go('/apps/1/business-login/settings/'); await expect('callback', 'Add the Nany Social address')
   await glow('callback copy', 'Copy', false); await copy(); await glow('callback box', null, true)
+  await fill(); await expect('Instagram address comes next (same Facebook app)', 'Add the Nany Social Instagram address')
+  await glow('Instagram address copy', 'Copy', false); await copy(); await glow('Instagram address box', null, true)
   await fill(); await expect('callback unsaved', 'Click "Save Changes".')
   await fb.getByText('Save Changes').click(); await expect('callback saved', 'The address is saved'); await glow('next: keys', 'get your keys', false)
   await go('/apps/1/settings/basic/'); await expect('privacy', 'privacy policy link')

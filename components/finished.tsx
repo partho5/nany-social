@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { CopyRow } from '@/components/copy-row'
 import { Tick } from '@/components/tick'
 import { Button } from '@/components/ui/button'
@@ -12,13 +12,18 @@ export function Finished({
   labels,
   keys,
   onAgain,
-  onDelete
+  onDelete,
+  intro,
+  extra
 }: {
   platform: string
   labels: { id: string; secret: string }
   keys: Keys
-  onAgain: () => void
-  onDelete: () => void
+  /** Without these, the keys belong to another platform and are only shown, not managed here. */
+  onAgain?: () => void
+  onDelete?: () => void
+  intro?: ReactNode
+  extra?: ReactNode
 }) {
   const [copied, setCopied] = useState<string[]>([])
   const [confirming, setConfirming] = useState(false)
@@ -39,7 +44,11 @@ export function Finished({
         <Tick animated className="mx-auto size-28" />
         <h2 className="text-xl font-semibold">{platform} is done</h2>
         <p className="text-base">
-          Copy these two into <strong>{config.appName}</strong> and keep the Secret private.
+          {intro ?? (
+            <>
+              Copy these two into <strong>{config.appName}</strong> and keep the Secret private.
+            </>
+          )}
         </p>
       </div>
 
@@ -50,7 +59,10 @@ export function Finished({
         </CardContent>
       </Card>
 
+      {extra}
+
       <p className="text-center text-xs text-muted-foreground">Saved on this computer for {KEEP_DAYS} days.</p>
+      {onAgain && onDelete && (
       <div className="flex flex-col gap-2">
         <Button variant="outline" onClick={onAgain}>
           Set up again
@@ -78,6 +90,7 @@ export function Finished({
           </Button>
         )}
       </div>
+      )}
     </main>
   )
 }

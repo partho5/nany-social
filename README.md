@@ -5,12 +5,12 @@ auto-publish to social platforms. A side panel gives one instruction at a time, 
 lights up on the platform's own page, and the extension does the steps that involve no decision.
 
 **Status:** Facebook works end to end on test pages and is being tried on the real site.
-YouTube (Google Cloud Client ID and Secret) and Instagram (Instagram App ID and Secret, the "standalone" kind) work on test pages and are waiting for a first real-site run.
+YouTube (Google Cloud Client ID and Secret) works on test pages and is waiting for a first real-site run. Instagram goes through the Facebook app: it shows the same keys and gets its green tick when Facebook is connected.
 LinkedIn, X and TikTok are listed as "Coming soon".
 
 ## What a user does
 
-1. Click the Nany Social icon and choose **Facebook**, **Instagram** or **YouTube**.
+1. Click the Nany Social icon and choose **Facebook** (also covers Instagram) or **YouTube**.
 2. Follow the panel. **Blue "Clicking…"** means the extension is acting.
    **Pink "Your turn: click here"** means you are.
 3. Copy the App ID, then click **Show** next to the App secret.

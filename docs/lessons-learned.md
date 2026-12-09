@@ -29,6 +29,9 @@ Read it before adding a platform; add to it whenever a new failure shows up. The
 - **A step list that ends the flow must come last.** The final screen appears the moment the keys are read, so anything the user still has to do
   (Instagram: add the tester) must come before the keys. Carry "this step is done" in the address (`?nany=customize`) when the page itself shows nothing.
 
+- **Check what a platform's connection really needs before promising "automatic".** Instagram through Facebook looked free (same keys), but it needs its own redirect
+  address and Instagram permissions that live in a different use case. Verify read-only first, then say what is and is not covered.
+
 ## 2. State and identity
 
 - **After "Create", the platform may keep showing the old thing.** Google keeps the previous project selected, so the guide

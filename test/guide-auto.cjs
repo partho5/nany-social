@@ -28,7 +28,7 @@ const pages = {
     ? `onclick="window.tries=(window.tries||0)+1; if(event.isTrusted) this.textContent='Actions'"`
     : `onclick="this.textContent='Actions'"`)}</td></tr>`).join('') + '</table>',
   '/apps/1/business-login/settings': `<div><div id="chips">${''}</div>${input('c', 'Valid OAuth Redirect URIs')}</div>${btn('Save Changes', `onclick="sessionStorage.cb=document.getElementById('chips').textContent"`)}
-    <script>const chips=document.getElementById('chips');chips.textContent=sessionStorage.cb||'';document.getElementById('c').addEventListener('keydown',e=>{if(e.key==='Enter'){chips.textContent=e.target.value;e.target.value=''}})</script>`,
+    <script>const chips=document.getElementById('chips');chips.textContent=sessionStorage.cb||'';document.getElementById('c').addEventListener('keydown',e=>{if(e.key==='Enter'){chips.textContent+=' '+e.target.value;e.target.value=''}})</script>`,
   '/apps/1/settings/basic': `<div>${input('i', 'App ID', 'value="123456" disabled')}</div>
     <div>${input('x', 'App secret', 'value="••••••••" disabled')}${btn('Show', `onclick="window.tries=(window.tries||0)+1; document.getElementById('x').value='0123456789abcdef0123456789abcdef'"`)}</div>
     <div>${input('p', 'Privacy policy URL')}</div>${btn('Save changes')}`,
