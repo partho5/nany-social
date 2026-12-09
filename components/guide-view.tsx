@@ -303,7 +303,7 @@ export function GuideView({
         {screen.kind === 'reload' && (
           <Message
             title="Reload the page"
-            text="The guide cannot see this page yet."
+            text="The extension is not active on this page yet. Reload the page to start it."
             action="Reload"
             onAction={() => void browser.tabs.reload()}
           />
