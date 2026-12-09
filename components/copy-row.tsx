@@ -37,28 +37,36 @@ export function CopyRow({
   spot?: boolean
   onCopied?: () => void
 }) {
-  const [copied, setCopied] = useState(false)
+  // Counts the copies, so that each one replays the animation.
+  const [copies, setCopies] = useState(0)
   return (
     <div className="flex items-end gap-3">
       <div className="min-w-0 flex-1">
         <p className="text-xs text-muted-foreground">{label}</p>
         <p className={wrap ? 'font-mono break-all' : 'truncate font-mono'}>{value}</p>
       </div>
-      <Spotlight on={spot}>
-        <Button
-          variant="outline"
-          size="sm"
-          aria-label={`Copy ${label}`}
-          onClick={async () => {
-            await navigator.clipboard.writeText(value)
-            onCopied?.()
-            setCopied(true)
-            setTimeout(() => setCopied(false), 1500)
-          }}
-        >
-          {copied ? 'Copied' : 'Copy'}
-        </Button>
-      </Spotlight>
+      <div className="relative">
+        <Spotlight on={spot}>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={`Copy ${label}`}
+            onClick={async () => {
+              await navigator.clipboard.writeText(value)
+              onCopied?.()
+              setCopies((n) => n + 1)
+            }}
+          >
+            Copy
+          </Button>
+        </Spotlight>
+        {/* The button stays as it is; a green word floats up from it and fades. */}
+        {copies > 0 && (
+          <span key={copies} role="status" className="copied-float">
+            Copied
+          </span>
+        )}
+      </div>
     </div>
   )
 }

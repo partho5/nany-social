@@ -129,3 +129,7 @@ Tasks:
 - [x] Fix: guide made a second project because Google keeps showing the old one after "Create"; it now remembers the new project ID and opens it. YouTube terms box ticked by default (owner)
 - [ ] Owner tests in a fresh browser profile (new project, first-time sign-in screen wizard, Testing → publish, secret pop-up)
 - [ ] Update README and AGENTS.md; rebuild; commit (no push)
+
+## Phase 16: "Copied" feedback (owner's request, 2026-12-09)
+- [x] Copy button keeps its label; a green "Copied" floats up from it and fades (`.copied-float`, replays on every copy)
+- [ ] Owner tries how it feels; adjust wording, colour, speed

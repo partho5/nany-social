@@ -171,3 +171,29 @@
   0%, 100% { box-shadow: 0 0 0 3px #ff149355, 0 0 8px 3px #ff149388; }
   50% { box-shadow: 0 0 0 7px #ff149333, 0 0 18px 8px #ff1493aa; }
 }
+
+/* "Copied": green text that rises from the Copy button and fades out. */
+.copied-float {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  z-index: 10;
+  pointer-events: none;
+  color: #16a34a;
+  font-size: 14px;
+  font-weight: 700;
+  animation: copied-float 1.4s ease-out forwards;
+}
+@keyframes copied-float {
+  0% { opacity: 0; transform: translateY(6px) scale(0.9); }
+  15% { opacity: 1; transform: translateY(0) scale(1.05); }
+  70% { opacity: 1; transform: translateY(-8px) scale(1); }
+  100% { opacity: 0; transform: translateY(-16px) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .copied-float { animation-name: copied-fade; }
+}
+@keyframes copied-fade {
+  0%, 70% { opacity: 1; }
+  100% { opacity: 0; }
+}
