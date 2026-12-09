@@ -88,7 +88,7 @@ function createStep(page: PageContext): Step {
       kind: 'type',
       title: 'Choose your company page',
       instruction: 'Start typing your company name in the highlighted box, then click your company page in the list.',
-      note: 'LinkedIn needs a company page for every app, and cannot change it later. It cannot be your personal profile.',
+      note: 'LinkedIn requires a company page to create an app, even to post to your personal profile. Choose one you manage yourself, because its admin has to verify the app. LinkedIn cannot change it later.',
       target: pageBox,
       // The hint right above the box (it cannot be undone) must stay readable.
       tagLift: 30,
@@ -312,7 +312,8 @@ function resolve(page: PageContext): Step {
   const create = button('Create app')
   if (!create) return waiting(CREATE)
   return click('start', CREATE, 'Start a new app', 'Click "Create app".', create, {
-    note: 'Already made your app? Click it in the list instead.',
+    note: 'LinkedIn requires a company page to create an app, even to post to your personal profile. Have one you manage ready, or create a free one first.',
+    links: [{ label: 'Create a company page', url: `${ORIGIN}/company/setup/new` }],
     autoRule: unambiguous('Create app') ? { delay: 3000 } : undefined
   })
 }
