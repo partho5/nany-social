@@ -42,36 +42,32 @@ const termsInput = () =>
     labelsOf(el).some((l) => l.includes('i have read and agree'))
   )
 
-/** What to click to tick it: the box when it can be seen, otherwise its label. */
+/** What to click to tick it: its label (LinkedIn makes the box itself see-through), otherwise the box. */
 function termsTarget(input: HTMLInputElement) {
-  if (visible(input)) return input
-  return [...(input.labels ?? [])].find(visible) ?? input.parentElement ?? undefined
+  return [...(input.labels ?? [])].find(visible) ?? (visible(input) ? input : input.parentElement) ?? undefined
 }
 
-/** True while LinkedIn's list of suggested companies is open. */
-const suggestionsOpen = () => all('[role="listbox"], [role="option"]').some((el) => (el.textContent ?? '').trim() !== '')
-
-/**
- * The company page counts as chosen only when the box has text, the suggestions are closed, and the text has stopped
- * changing. One typed letter is not a choice.
- */
-const typed = { value: '', at: 0 }
-function pageChosen(box: HTMLInputElement) {
-  const value = box.value.trim()
-  if (value !== typed.value) {
-    typed.value = value
-    typed.at = Date.now()
-  }
-  return !!value && !suggestionsOpen() && Date.now() - typed.at > 1500
+/** LinkedIn's company search box. After a company is picked it is hidden, and a card with the company's name takes its place. */
+const companyBox = () => document.querySelector<HTMLInputElement>('#associateCompanyTypeaheadInput, input[role="combobox"]') ?? undefined
+const companyChosen = () => {
+  const box = companyBox()
+  return !!box && !visible(box)
 }
 
 function createStep(page: PageContext): Step {
   const name = box('app name')
   const privacy = box('Begin with http')
-  const pageBox = box('company')
   const create = button('Create app')
+  const pageBox = companyBox()
   if (!name || !privacy || !pageBox || !create) return waiting(CREATE)
 
+  // Ticked first, as soon as the form is there: everyone who wants API posting accepts these terms.
+  const terms = termsInput()
+  if (terms && !terms.checked) {
+    return click('terms', CREATE, 'Accept the terms', 'Tick "I have read and agree to these terms".', termsTarget(terms), {
+      autoRule: { repeatable: true, needsTerms: true }
+    })
+  }
   if (!name.value.trim()) {
     return {
       id: 'app-name',
@@ -85,7 +81,7 @@ function createStep(page: PageContext): Step {
       autoFill: suggestedAppName(NAME_LIMIT)
     }
   }
-  if (!pageChosen(pageBox)) {
+  if (!companyChosen()) {
     return {
       id: 'linkedin-page',
       part: CREATE,
@@ -123,12 +119,6 @@ function createStep(page: PageContext): Step {
       note: 'People see this logo when they connect their LinkedIn. At least 100 pixels wide.',
       target: logoTarget()
     }
-  }
-  const terms = termsInput()
-  if (terms && !terms.checked) {
-    return click('terms', CREATE, 'Accept the terms', 'Tick "I have read and agree to these terms".', termsTarget(terms), {
-      autoRule: { repeatable: true, needsTerms: true }
-    })
   }
   return click('create', CREATE, 'Create your app', 'Check the details, then click "Create app".', create, {
     note: 'LinkedIn creates your app and opens its page.',

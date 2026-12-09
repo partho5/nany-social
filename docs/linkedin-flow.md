@@ -39,3 +39,9 @@ Parts: Create the app → Verify the app → Add the products → Connect to Nan
 - Products: only Share on LinkedIn and Sign In with LinkedIn using OpenID Connect. The user clicks "Request access" (what happens next is unseen). Advertising API is NOT requested: the server's personal LinkedIn provider asks only `openid profile w_member_social`.
 - Auth tab: redirect address (`callbackUrl('linkedin')`) first, then the keys. A key is only read from its own row (a first version read the Client ID as the Secret).
 - Not built: LinkedIn Page (company posting), which needs the organization scopes and so the Advertising API approval.
+
+## Create form, seen in detail (2026-12-09, after typing "Nany" and picking a company; form never submitted)
+- Company box `#associateCompanyTypeaheadInput` (role combobox). Suggestions are `li.artdeco-typeahead__result`. After a pick the box is **hidden** (0x0) and a card with the company name replaces it. So "chosen" = box hidden; "typed a letter" is not a choice.
+- Logo: the real `input#appLogoImageUpload` is 1x1; the visible control is `label.image-uploader__upload-label` ("Upload a logo", 126x32), inside two `div`s with the same text.
+- Terms: checkbox is 13x13 with opacity 0; its visible control is `label.checkbox-set__label` (257x20).
+- App name and privacy boxes have no tied labels: found by placeholder ("Enter your app name", "Begin with http:// or https://").
