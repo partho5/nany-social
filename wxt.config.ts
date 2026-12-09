@@ -26,7 +26,8 @@ export default defineConfig({
       '*://developers.facebook.com/*',
       '*://www.facebook.com/*',
       '*://console.cloud.google.com/*',
-      '*://accounts.google.com/*'
+      '*://accounts.google.com/*',
+      '*://www.linkedin.com/*'
     ],
     action: {
       default_title: `Open ${config.appName}`,

@@ -1,0 +1,41 @@
+# LinkedIn flow (Postiz)
+
+Walked 2026-12-09 on the owner's real account, read-only: the create form was opened but not submitted; the Products and Settings tabs of an
+existing app were read. The Auth tab (shows the Client Secret) and "Request access" (opens a request form) were NOT opened.
+
+## What Postiz needs
+- `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET` (Auth tab of the app).
+- Redirect URI `…/integrations/social/linkedin` (Postiz's "LinkedIn Page" provider uses the same app and `…/linkedin-page`).
+- Products: Share on LinkedIn, Sign In with LinkedIn using OpenID Connect, Advertising API.
+- Scopes listed on the Auth tab: openid, profile, w_member_social, r_basicprofile, rw_organization_admin, w_organization_social, r_organization_social.
+  Missing scope → LinkedIn still logs in, Postiz rejects with `NotEnoughScopes`. Advertising API gives the last four; without its approval, tokens cannot be refreshed.
+
+## Create-app form (`/developers/apps/new`) — seen
+Fields: App name (text), LinkedIn Page (combobox: company name or Page URL; must be a Company Page, not a profile; cannot be changed after saving;
+"Create a new LinkedIn Page" link), Privacy policy URL, App logo (file upload, "Upload a logo"), Legal agreement checkbox
+"I have read and agree to these terms" (API Terms of Use), buttons Cancel / Create app.
+
+## Apps list (`/developers/apps`) — seen
+"Create app" button; each app links to `/developers/apps/<number>`; tabs Settings, Auth, Products, Analytics, Team members.
+The App ID in the address is a number (not the Client ID).
+
+## Products (`/developers/apps/<id>/products`) — seen
+"Added products" (Share on LinkedIn: Default Tier; Sign In with LinkedIn using OpenID Connect: Standard Tier) and "Available products" each with a
+"Request access" button (Advertising API: Development Tier, Community Management API, …). Products that need LinkedIn's approval show an
+Access Request Form and are reviewed; the answer comes by email.
+
+## Settings — seen
+LinkedIn Page with "Verified: <date>" (a Page admin verifies the app), app name, privacy policy URL, logo.
+
+## Assumed (not seen)
+- What follows "Create app" (verification step for the Page; the product list in a brand-new app).
+- Whether Share on LinkedIn and Sign In are added instantly by "Request access" or ask for a form/terms.
+- The Auth tab layout (Client ID, Client Secret behind an eye icon?, "Authorized redirect URLs" box with a pencil).
+- The Advertising API request form and how long approval takes.
+
+## What the guide does (built 2026-12-09, personal profile only)
+Parts: Create the app → Verify the app → Add the products → Connect to Nany Social → Get your keys. `lib/guide/linkedin.ts`; test `test/linkedin.cjs` (stand-in pages).
+- Create form: app name and privacy URL typed by the guide; company page and logo are the user's (a file cannot be chosen from a script without a bundled image; the owner chose "user uploads"); the form's terms box and "Create app" follow the panel's terms box (ticked by default, owner's choice).
+- Products: only Share on LinkedIn and Sign In with LinkedIn using OpenID Connect. The user clicks "Request access" (what happens next is unseen). Advertising API is NOT requested: the server's personal LinkedIn provider asks only `openid profile w_member_social`.
+- Auth tab: redirect address (`callbackUrl('linkedin')`) first, then the keys. A key is only read from its own row (a first version read the Client ID as the Secret).
+- Not built: LinkedIn Page (company posting), which needs the organization scopes and so the Advertising API approval.

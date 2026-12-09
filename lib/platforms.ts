@@ -2,6 +2,7 @@
 // a `guide`; it also needs its own content script (see facebook.content.ts).
 import { siFacebook, siInstagram, siTiktok, siX, siYoutube } from 'simple-icons'
 import { facebook } from '@/lib/guide/facebook'
+import { linkedin } from '@/lib/guide/linkedin'
 import { youtube } from '@/lib/guide/youtube'
 import type { PlatformGuide } from '@/lib/guide/types'
 
@@ -30,7 +31,7 @@ export const platforms: Platform[] = [
   // lib/guide/instagram.ts but is not offered (owner's decision, 2026-12-09).
   { ...brand('Instagram', siInstagram), via: facebook },
   { ...brand('YouTube', siYoutube), guide: youtube },
-  { name: 'LinkedIn', color: '#0A66C2', letters: 'in' },
+  { name: 'LinkedIn Personal', color: '#0A66C2', letters: 'in', guide: linkedin },
   brand('X', siX),
   brand('TikTok', siTiktok)
 ]

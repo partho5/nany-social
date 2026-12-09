@@ -63,6 +63,11 @@ app's keys. `lib/platforms.ts` gives Instagram `via: facebook`; `components/via-
 or "Connect Facebook first" with a glowing button when not. The Facebook guide also adds `callbackUrl('instagram')` to the redirect addresses. The standalone
 guide (`lib/guide/instagram.ts`, shares Meta's screens through `lib/guide/meta.ts`) stays in the code base, unused, with `test/instagram.cjs` (not run by `pnpm test`).
 
+LinkedIn Personal (2026-12-09, see `docs/linkedin-flow.md`): `lib/guide/linkedin.ts`, one content script on all of www.linkedin.com. Journey: create app (name, company page and logo are the
+user's; privacy URL typed) → verify with the company page → add Share on LinkedIn and Sign In with LinkedIn (no Advertising API) → redirect address → keys on the Auth tab.
+The server's personal LinkedIn provider asks only `openid profile w_member_social` (changed 2026-12-09, owner's decision; LinkedIn Page keeps its 7 scopes), so no LinkedIn approval is waited for. LinkedIn Page is not built yet.
+Most pages after "Create app" and the Auth tab are **assumed**, not seen; see the flow doc.
+
 Facebook journey: developer home → My Apps → Create App → name → use case → business →
 requirements → overview → password → dashboard → permissions → callback URL → privacy URL → keys.
 
@@ -134,6 +139,7 @@ real site works.
 - [ ] Scopes (`Data Access`) are not set by the YouTube guide; decide whether it should.
 - [ ] Instagram through Facebook: the Instagram permissions (`instagram_basic`, `instagram_content_publish`, …) are not on the Pages permissions page. Decide whether the
       Facebook guide should add the Instagram use case to the app (not verified on the real site).
+- [ ] LinkedIn Personal: owner runs it in a fresh profile (the unseen pages are listed in `docs/linkedin-flow.md`). Then LinkedIn Page, if wanted.
 - [ ] Next platforms.
 - Firefox, Edge and Safari scripts come from the template and are untested.
 

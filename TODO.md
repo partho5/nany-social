@@ -168,3 +168,16 @@ Nothing about Instagram while Facebook is being set up (beyond the second addres
 - [x] `PlatformView` takes `alsoConnects` (platforms whose `via` is this guide); shows a card on the final screen
 - [x] Test in `test/via.cjs`: Facebook's final screen shows it; the guide screens do not
 - [x] Rebuild, tests, commit
+
+## Phase 21: LinkedIn guide (started 2026-12-09)
+Postiz (docs.postiz.com/providers/linkedin): Client ID + Client Secret from the app's Auth tab; redirect `/integrations/social/linkedin`
+(the "LinkedIn Page" provider uses the same app, redirect `/integrations/social/linkedin-page`); products Share on LinkedIn,
+Sign In with LinkedIn using OpenID Connect, Advertising API (needs LinkedIn's approval form; without it tokens cannot be refreshed and the organization scopes are missing → `NotEnoughScopes`).
+- [x] Research Postiz's LinkedIn setup
+- [x] Walk the real LinkedIn pages read-only (create form, Products, Settings; not Auth: it shows the secret) → `docs/linkedin-flow.md`
+- [x] Owner decisions (2026-12-09): personal profile first, picker label "LinkedIn Personal"; server asks only `openid profile w_member_social`
+      (done in `Social-Media-Manager/.../social/linkedin.provider.ts`, uncommitted; LinkedIn Page keeps its 7 scopes); products = Share on LinkedIn + Sign In with LinkedIn using OpenID Connect (instant; no Advertising API); user uploads the logo; LinkedIn Page (company) provider later
+- [x] `lib/guide/linkedin.ts` + `entrypoints/linkedin.content.ts` + host permission `www.linkedin.com`
+- [x] Replica test `test/linkedin.cjs`
+- [ ] Docs (README, AGENTS, lessons), commit
+- [ ] Owner runs it in a fresh profile
