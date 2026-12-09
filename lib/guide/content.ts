@@ -13,7 +13,7 @@ const YOUR_TURN = {
 }
 
 /** The page side of every platform's guide: answers the side panel, draws the highlight, acts. */
-export function runGuide(ctx: ContentScriptContext, guide: PlatformGuide) {
+export function runGuide(ctx: ContentScriptContext, guides: PlatformGuide[]) {
   const highlighter = createHighlighter()
   const edited = new Set<string>()
   const presses = new Map<string, { count: number; at: number }>()
@@ -50,7 +50,7 @@ export function runGuide(ctx: ContentScriptContext, guide: PlatformGuide) {
     return press && { count: press.count, ago: Date.now() - press.at, copiedSince: copiedAt > press.at }
   }
 
-  const current = (): Step => {
+  const current = (guide: PlatformGuide): Step => {
     if (location.pathname !== path) {
       path = location.pathname
       edited.clear()
@@ -73,12 +73,15 @@ export function runGuide(ctx: ContentScriptContext, guide: PlatformGuide) {
   }
 
   browser.runtime.onMessage.addListener((message: GuideMessage, _sender, sendResponse) => {
-    let step = current()
+    const guide = guides.find((g) => g.id === message.guide)
+    // Not ours: another guide on this site answers.
+    if (!guide) return
+    let step = current(guide)
     if (message.type === 'guide:state') {
       if (step.field && step.autoFill && !autoFilled.has(step.field)) {
         autoFilled.add(step.field)
         fillField(step.field, step.autoFill)
-        step = current()
+        step = current(guide)
       }
       lastAsked = Date.now()
       const auto = autoOf(step)

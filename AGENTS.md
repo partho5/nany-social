@@ -58,6 +58,11 @@ sign-in screen (first-time wizard, then Branding fields) → publish the app →
 pop-up. Facebook and YouTube share `lib/guide/content.ts` (page side) and `lib/guide/helpers.ts` (step builders). Callback
 addresses are `callbackUrl(platformId)` in `lib/config.ts`; the privacy policy address is shared.
 
+Instagram (added 2026-12-09, see `docs/instagram-flow.md`): `lib/guide/instagram.ts`, the "standalone" Instagram login kind. Journey: create the app
+(Meta screens shared with Facebook in `lib/guide/meta.ts`, use case "Manage messaging & content on Instagram") → add the Instagram tester on the roles page →
+Business login settings (callback `callbackUrl('instagram-standalone')`) → Instagram App ID and Secret. Facebook and Instagram share one content script
+(`entrypoints/meta.content.ts`); panel messages carry the platform id.
+
 Facebook journey: developer home → My Apps → Create App → name → use case → business →
 requirements → overview → password → dashboard → permissions → callback URL → privacy URL → keys.
 
@@ -73,7 +78,8 @@ The user does: login and password, check the app name and click Next, click "Sho
 | `lib/guide/dom.ts` | Find elements by visible text and labels; fill; press |
 | `lib/guide/highlight.ts` | The on-page highlight, in a closed shadow root |
 | `lib/guide/auto.ts` | Decides whether the extension or the user acts |
-| `lib/guide/content.ts` | Page side for every platform: answers the panel, draws the highlight, performs actions. `entrypoints/<platform>.content.ts` only names the guide |
+| `lib/guide/content.ts` | Page side for every platform: answers the panel, draws the highlight, performs actions. `entrypoints/<site>.content.ts` lists the guides on that site (one script per site; messages name the platform) |
+| `lib/guide/meta.ts` | Meta's create-app screens, password dialog and reveal-the-secret step, shared by Facebook and Instagram |
 | `components/guide-view.tsx` | Side panel guide: polling, auto actions, paste box |
 | `components/platform-view.tsx`, `components/finished.tsx` | Guide until keys are saved, then the final screen |
 | `lib/saved-keys.ts` | Saving, expiry and deletion of keys. New platforms get it by having a `guide.id` |
@@ -126,6 +132,8 @@ real site works.
       (`overviewStep`), the Testing-state `Publish app` dialog, the layout of the secret pop-up (the guide matches `GOCSPX-…` and the
       Client ID anywhere on the page), and clicks on Google's custom drop-down. The Branding page, client form and project page were seen.
 - [ ] Scopes (`Data Access`) are not set by the YouTube guide; decide whether it should.
+- [ ] Owner tests Instagram in a fresh profile. **Not confirmed on the real site**: everything after "Create app" (dashboard row, the Instagram Tester role,
+      `API setup with Instagram login`, `Business login settings`, the Instagram App ID/Secret fields). The create-app screens and the roles page were seen.
 - [ ] Next platforms.
 - Firefox, Edge and Safari scripts come from the template and are untested.
 

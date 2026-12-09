@@ -146,9 +146,9 @@ Recommended default (needs the owner's confirmation): **Standalone**. Same end r
 
 Tasks:
 - [x] Research Postiz's Instagram setup
-- [ ] Walk the real Meta flow read-only (stop before any "Create app") and record it in `docs/instagram-flow.md`
-- [ ] Share the Meta pieces with Facebook (apps list, create-app screens, password dialog) in one file instead of copying
-- [ ] `lib/guide/instagram.ts`, `entrypoints/instagram.content.ts`, `guide` in `lib/platforms.ts`; callback `callbackUrl('instagram-standalone')`
-- [ ] Replica test in `test/`, including the failures listed in `docs/lessons-learned.md`
-- [ ] Update README, AGENTS.md, lessons-learned; commit
+- [x] Walk the real Meta flow read-only (stopped at the overview, before "Create app") and record it in `docs/instagram-flow.md`
+- [x] Share the Meta pieces with Facebook (apps list, create-app screens, password dialog, reveal-the-secret) in `lib/guide/meta.ts`
+- [x] `lib/guide/instagram.ts`, one content script per site (`meta.content.ts` hosts Facebook and Instagram), `guide` in `lib/platforms.ts`; callback `callbackUrl('instagram-standalone')`
+- [x] Replica test `test/instagram.cjs`
+- [x] Update README, AGENTS.md, lessons-learned; commit
 - [ ] Owner runs it in a fresh profile

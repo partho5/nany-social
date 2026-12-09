@@ -23,7 +23,7 @@ async function send(message: GuideMessage) {
   if (tab?.id !== undefined) return browser.tabs.sendMessage(tab.id, message)
 }
 
-type Progress = Omit<Extract<GuideMessage, { type: 'guide:state' }>, 'type'>
+type Progress = Omit<Extract<GuideMessage, { type: 'guide:state' }>, 'type' | 'guide'>
 
 /** Long enough for the user to see what is about to be clicked. */
 const PAUSE_MS = 1200
@@ -36,7 +36,7 @@ async function readScreen(guide: PlatformGuide, progress: Progress): Promise<Scr
   // Not an error while the page is still loading.
   const loading = tab.status !== 'complete'
   try {
-    const step: StepView | undefined = await browser.tabs.sendMessage(tab.id, { type: 'guide:state', ...progress })
+    const step: StepView | undefined = await browser.tabs.sendMessage(tab.id, { type: 'guide:state', guide: guide.id, ...progress })
     return step ? { kind: 'step', step } : { kind: 'loading' }
   } catch {
     return { kind: loading ? 'loading' : 'reload' }
@@ -187,7 +187,7 @@ function StepCard({
                 spot={next !== undefined}
                 onCopied={() => next && onCopied(next)}
               />
-              <Button variant="ghost" className="w-full" onClick={() => void send({ type: 'guide:fill' })}>
+              <Button variant="ghost" className="w-full" onClick={() => void send({ type: 'guide:fill', guide: guide.id })}>
                 Fill this for me
               </Button>
             </div>
@@ -200,7 +200,7 @@ function StepCard({
           {step.note && <p className="text-muted-foreground">{step.note}</p>}
 
           {(step.kind === 'click' || step.kind === 'type') && (
-            <Button variant="ghost" size="sm" onClick={() => void send({ type: 'guide:show' })}>
+            <Button variant="ghost" size="sm" onClick={() => void send({ type: 'guide:show', guide: guide.id })}>
               Show me where
             </Button>
           )}
@@ -253,7 +253,7 @@ export function GuideView({
     const timer = setTimeout(() => {
       setDone((old) => ({ ...old, [pending]: Date.now() }))
       const link = step.auto?.link
-      void (link ? browser.tabs.update({ url: link }) : send({ type: 'guide:auto', id: step.id }))
+      void (link ? browser.tabs.update({ url: link }) : send({ type: 'guide:auto', guide: guide.id, id: step.id }))
     }, step.auto?.delay ?? PAUSE_MS)
     return () => clearTimeout(timer)
   }, [pending])

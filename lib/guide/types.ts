@@ -74,8 +74,10 @@ export interface PlatformGuide {
   resolve: (page: PageContext) => Step
 }
 
-export type GuideMessage =
+/** What the side panel asks of the page. `guide` names the platform, since one site can host several guides. */
+export type GuideMessage = { guide: string } & (
   | { type: 'guide:state'; copied: string[]; done: Record<string, number>; clickForMe: boolean; accepted: boolean }
   | { type: 'guide:auto'; id: string }
   | { type: 'guide:fill' }
   | { type: 'guide:show' }
+)

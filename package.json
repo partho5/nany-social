@@ -23,7 +23,7 @@
     "zip:safari": "wxt zip -b safari",
     "compile": "tsc --noEmit",
     "postinstall": "wxt prepare",
-    "test": "wxt build && node test/guide-manual.cjs && node test/guide-auto.cjs && node test/youtube.cjs"
+    "test": "wxt build && node test/guide-manual.cjs && node test/guide-auto.cjs && node test/youtube.cjs && node test/instagram.cjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

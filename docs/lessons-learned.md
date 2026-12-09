@@ -24,6 +24,11 @@ Read it before adding a platform; add to it whenever a new failure shows up. The
   set up never shows it. Record in the flow doc which states were **seen** and which were **assumed**, and test the first-time
   state in a fresh browser profile.
 
+- **One site, several platforms: one content script.** Facebook and Instagram both live on developers.facebook.com. Two scripts would both answer the
+  panel and draw two highlights, so one script hosts all guides for a site and every panel message names its platform.
+- **A step list that ends the flow must come last.** The final screen appears the moment the keys are read, so anything the user still has to do
+  (Instagram: add the tester) must come before the keys. Carry "this step is done" in the address (`?nany=customize`) when the page itself shows nothing.
+
 ## 2. State and identity
 
 - **After "Create", the platform may keep showing the old thing.** Google keeps the previous project selected, so the guide

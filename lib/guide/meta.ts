@@ -1,9 +1,9 @@
 // The parts of the Meta developer site that every Meta platform (Facebook, Instagram) shares:
 // the apps list, the create-app screens and the password dialog. See docs/facebook-flow.md.
 import { suggestedAppName } from '@/lib/config'
-import { button, enabled, field, labelled, labelledStart, pageHas, unambiguous } from './dom'
+import { button, enabled, field, labelled, labelledStart, nearby, pageHas, unambiguous } from './dom'
 import { click, nextRule, waiting, wizard } from './helpers'
-import type { Step } from './types'
+import type { PageContext, Step } from './types'
 
 export const ORIGIN = 'https://developers.facebook.com'
 export const NAME_LIMIT = 30
@@ -125,4 +125,55 @@ export function startStep(path: string, flow: MetaFlow): Step | undefined {
     instruction: 'Open the "My Apps" page to continue.',
     links: [{ label: 'Open My Apps', url: `${ORIGIN}/apps/` }]
   }
+}
+
+/** What was found on the keys screen: the ID, the secret (once revealed), and the "Show" button. */
+export interface FoundKeys {
+  appId: string
+  secret?: string
+  show?: HTMLElement
+  /** The element holding the secret, highlighted when the user has to copy it by hand. */
+  target?: HTMLElement
+  /** The secret still shows as dots. */
+  masked: boolean
+}
+
+/**
+ * The last screen of a Meta platform: the ID is copied, the user clicks "Show", and the secret
+ * (32 hex characters) is read. If it cannot be read, the user pastes it.
+ */
+export function revealKeysStep(
+  page: PageContext,
+  part: number,
+  found: FoundKeys,
+  names: { id: string; secret: string },
+  who: string
+): Step {
+  const { appId, secret, show, masked, target } = found
+  if (secret) {
+    return { id: 'done', part, kind: 'info', title: 'All done', instruction: 'Saving your keys…', keys: { appId, secret } }
+  }
+  const press = page.pressed('Show')
+  // Revealed in a form we cannot read, or pressing "Show" gets nowhere.
+  if (!appId || (press && press.ago > 2500 && (!masked || !show || press.count >= 2))) {
+    return {
+      id: 'paste-secret',
+      part,
+      kind: 'manual',
+      title: `Your turn: copy the ${names.secret}`,
+      instruction: appId
+        ? `Copy the ${names.secret} on the page, then paste it in the box below.`
+        : `Copy the ${names.id} and the ${names.secret} on the page, then paste them in the boxes below.`,
+      target: press?.copiedSince ? undefined : target,
+      tag: 'Your turn: copy this',
+      askSecret: { spot: !!press?.copiedSince },
+      keys: { appId }
+    }
+  }
+  // The user presses "Show" themselves: it is the moment their keys appear.
+  return click('show-secret', part, 'Get your keys', `Copy your ${names.id} below, then click "Show" next to ${names.secret}.`, show, {
+    copyFirst: [`${appId}:appId`],
+    note: `${who} may ask for your password.`,
+    keys: { appId }
+  })
 }

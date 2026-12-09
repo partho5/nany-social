@@ -2,6 +2,7 @@
 // a `guide`; it also needs its own content script (see facebook.content.ts).
 import { siFacebook, siInstagram, siTiktok, siX, siYoutube } from 'simple-icons'
 import { facebook } from '@/lib/guide/facebook'
+import { instagram } from '@/lib/guide/instagram'
 import { youtube } from '@/lib/guide/youtube'
 import type { PlatformGuide } from '@/lib/guide/types'
 
@@ -24,7 +25,7 @@ const brand = (name: string, { hex, path }: { hex: string; path: string }): Plat
 
 export const platforms: Platform[] = [
   { ...brand('Facebook', siFacebook), round: true, guide: facebook },
-  brand('Instagram', siInstagram),
+  { ...brand('Instagram', siInstagram), guide: instagram },
   { ...brand('YouTube', siYoutube), guide: youtube },
   { name: 'LinkedIn', color: '#0A66C2', letters: 'in' },
   brand('X', siX),

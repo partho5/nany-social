@@ -3,7 +3,7 @@
 import { callbackUrl, config } from '@/lib/config'
 import { button, enabled, field, labelled, labelledStart, nearby, norm, pageHas, textElement, unambiguous } from './dom'
 import { click, nextRule, waiting, wizard } from './helpers'
-import { appUrl, ORIGIN, passwordStep, startStep, type MetaFlow } from './meta'
+import { appUrl, ORIGIN, passwordStep, revealKeysStep, startStep, type MetaFlow } from './meta'
 import type { PageContext, PlatformGuide, Step } from './types'
 
 const CALLBACK_URL = callbackUrl('facebook')
@@ -134,42 +134,15 @@ function keysStep(id: string, page: PageContext): Step {
     })
   }
 
-  const appId = idInput.value
   const secret = /^[0-9a-f]{32}$/i.test(secretInput.value) ? secretInput.value : undefined
-  if (secret) {
-    return {
-      id: 'done',
-      part: KEYS,
-      kind: 'info',
-      title: 'All done',
-      instruction: 'Saving your keys…',
-      keys: { appId, secret }
-    }
+  const found = {
+    appId: idInput.value,
+    secret,
+    show: nearby(secretInput, (root) => button('Show', root)),
+    target: secretInput,
+    masked: /^[•●*\s]*$/.test(secretInput.value)
   }
-
-  const show = nearby(secretInput, (root) => button('Show', root))
-  const masked = /^[•●*\s]*$/.test(secretInput.value)
-  const press = page.pressed('Show')
-  // Revealed in a form we cannot read, or pressing "Show" gets nowhere.
-  if (press && press.ago > 2500 && (!masked || !show || press.count >= 2)) {
-    return {
-      id: 'paste-secret',
-      part: KEYS,
-      kind: 'manual',
-      title: 'Your turn: copy the App Secret',
-      instruction: 'Copy the App Secret on the page, then paste it in the box below.',
-      target: press.copiedSince ? undefined : secretInput,
-      tag: 'Your turn: copy this',
-      askSecret: { spot: press.copiedSince },
-      keys: { appId }
-    }
-  }
-  // The user presses "Show" themselves: it is the moment their keys appear.
-  return click('show-secret', KEYS, 'Get your keys', 'Copy your App ID below, then click "Show" next to App secret.', show, {
-    copyFirst: [`${appId}:appId`],
-    note: 'Facebook may ask for your password.',
-    keys: { appId }
-  })
+  return revealKeysStep(page, KEYS, found, { id: 'App ID', secret: 'App Secret' }, 'Facebook')
 }
 
 function resolve(page: PageContext): Step {
