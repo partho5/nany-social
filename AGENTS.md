@@ -24,6 +24,9 @@ The rules that follow from this, all set or approved by the owner:
 8. **Same experience on every platform**: each step says what to do, what to highlight, what to type,
    and an optional extra note.
 
+**Before adding a platform, read `docs/lessons-learned.md`**: the failures and edge cases from Facebook and YouTube
+(button-enabled traps, truncated titles, the old project shown after Create, secrets shown once, and more).
+
 ### Working with the owner
 
 - The owner decides and discusses; the agent does all the hands-on work (setup, build, test).

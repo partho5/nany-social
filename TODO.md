@@ -133,3 +133,7 @@ Tasks:
 ## Phase 16: "Copied" feedback (owner's request, 2026-12-09)
 - [x] Copy button keeps its label; a green "Copied" floats up from it and fades (`.copied-float`, replays on every copy)
 - [ ] Owner tries how it feels; adjust wording, colour, speed
+
+## Phase 17: lessons for the next platforms (owner's request, 2026-12-09)
+- [x] `docs/lessons-learned.md`: failures and edge cases from Facebook and YouTube, with a checklist for a new platform
+- [x] Link it from `AGENTS.md` (read before adding a platform)
