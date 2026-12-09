@@ -1,7 +1,7 @@
 // LinkedIn steps (personal profile): developer apps, ending with a Client ID and Primary Client Secret.
 // See docs/linkedin-flow.md for what was observed and what was not.
 import { callbackUrl, config, suggestedAppName } from '@/lib/config'
-import { all, button, enabled, labelsOf, nearby, norm, pageHas, textElement, unambiguous } from './dom'
+import { all, button, enabled, labelsOf, nearby, norm, pageHas, textElement, unambiguous, visible } from './dom'
 import { advance, click, waiting, wizard } from './helpers'
 import type { PageContext, PlatformGuide, Step } from './types'
 
@@ -30,9 +30,40 @@ const box = (part: string) =>
 
 const logoChosen = () => !![...document.querySelectorAll<HTMLInputElement>('input[type="file"]')].some((el) => el.files?.length)
 
-/** The tick box of the terms on the create form. */
-const termsBox = () =>
-  all('input[type="checkbox"]').find((el) => labelsOf(el).some((l) => l.includes('i have read and agree'))) as HTMLInputElement | undefined
+/** What the user clicks to pick a logo: the real file box is hidden, so find the visible button or label. */
+function logoTarget() {
+  const found = all('button, [role="button"], label, a, span, div').filter((el) => norm(el.innerText) === 'upload a logo')
+  return found.find((el) => !found.some((other) => other !== el && el.contains(other)))
+}
+
+/** The terms box on the create form. LinkedIn may hide the box itself and show only its label, so it is found by its label. */
+const termsInput = () =>
+  [...document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].find((el) =>
+    labelsOf(el).some((l) => l.includes('i have read and agree'))
+  )
+
+/** What to click to tick it: the box when it can be seen, otherwise its label. */
+function termsTarget(input: HTMLInputElement) {
+  if (visible(input)) return input
+  return [...(input.labels ?? [])].find(visible) ?? input.parentElement ?? undefined
+}
+
+/** True while LinkedIn's list of suggested companies is open. */
+const suggestionsOpen = () => all('[role="listbox"], [role="option"]').some((el) => (el.textContent ?? '').trim() !== '')
+
+/**
+ * The company page counts as chosen only when the box has text, the suggestions are closed, and the text has stopped
+ * changing. One typed letter is not a choice.
+ */
+const typed = { value: '', at: 0 }
+function pageChosen(box: HTMLInputElement) {
+  const value = box.value.trim()
+  if (value !== typed.value) {
+    typed.value = value
+    typed.at = Date.now()
+  }
+  return !!value && !suggestionsOpen() && Date.now() - typed.at > 1500
+}
 
 function createStep(page: PageContext): Step {
   const name = box('app name')
@@ -54,7 +85,7 @@ function createStep(page: PageContext): Step {
       autoFill: suggestedAppName(NAME_LIMIT)
     }
   }
-  if (!pageBox.value.trim()) {
+  if (!pageChosen(pageBox)) {
     return {
       id: 'linkedin-page',
       part: CREATE,
@@ -63,6 +94,8 @@ function createStep(page: PageContext): Step {
       instruction: 'Start typing your company name in the highlighted box, then click your company page in the list.',
       note: 'LinkedIn needs a company page for every app, and cannot change it later. It cannot be your personal profile.',
       target: pageBox,
+      // The hint right above the box (it cannot be undone) must stay readable.
+      tagLift: 30,
       links: [{ label: 'I have no company page: create one', url: `${ORIGIN}/company/setup/new` }]
     }
   }
@@ -88,13 +121,12 @@ function createStep(page: PageContext): Step {
       title: 'Your turn: choose a logo',
       instruction: 'Click "Upload a logo" and choose a square picture from your computer.',
       note: 'People see this logo when they connect their LinkedIn. At least 100 pixels wide.',
-      target: button('Upload a logo') ?? textElement('Upload a logo')
+      target: logoTarget()
     }
   }
-  const terms = termsBox()
+  const terms = termsInput()
   if (terms && !terms.checked) {
-    return click('terms', CREATE, 'Accept the terms', 'Tick "I have read and agree to these terms".', terms, {
-      kind: 'click',
+    return click('terms', CREATE, 'Accept the terms', 'Tick "I have read and agree to these terms".', termsTarget(terms), {
       autoRule: { repeatable: true, needsTerms: true }
     })
   }

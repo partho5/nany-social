@@ -92,8 +92,8 @@ export function runGuide(ctx: ContentScriptContext, guides: PlatformGuide[]) {
       if (acting) tag = step.fill ? 'Filling…' : 'Clicking…'
       else if (step.fill?.pressEnter) tag = 'Your turn: paste here, then press Enter'
       else if (step.fill) tag = 'Your turn: paste here'
-      highlighter.show(step.id, copying ? undefined : step.target, step.tag ?? tag, acting)
-      const { target: _target, tag: _tag, field: _field, autoFill: _autoFill, autoRule: _autoRule, ...view } = step
+      highlighter.show(step.id, copying ? undefined : step.target, step.tag ?? tag, acting, step.tagLift)
+      const { target: _target, tag: _tag, tagLift: _tagLift, field: _field, autoFill: _autoFill, autoRule: _autoRule, ...view } = step
       sendResponse({ ...view, auto } satisfies StepView)
     } else if (message.type === 'guide:auto') {
       // The page may have changed during the pause; act only on the same step.

@@ -32,6 +32,8 @@ export interface Step extends StepView {
   target?: HTMLElement
   /** Replaces the usual wording on the highlight. */
   tag?: string
+  /** Raises the tag this many pixels, when something on the page right above the target must stay readable. */
+  tagLift?: number
   /** Field that the guide types into. */
   field?: HTMLInputElement
   /** Typed into `field` right away, without the user asking. */

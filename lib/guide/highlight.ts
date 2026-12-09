@@ -11,7 +11,7 @@ export function createHighlighter() {
         border: 4px solid var(--c); outline: 2px solid #fff; border-radius: 10px;
         animation: pulse 1s ease-in-out infinite; }
       .ours { --c: ${OURS}; }
-      .tag { position: absolute; left: -4px; bottom: calc(100% + 8px); white-space: nowrap;
+      .tag { position: absolute; left: -4px; bottom: calc(100% + 8px + var(--lift, 0px)); white-space: nowrap;
         background: var(--c); color: #fff; font: 700 14px/1 system-ui, sans-serif;
         padding: 8px 10px; border-radius: 6px; }
       .below .tag { bottom: auto; top: calc(100% + 8px); }
@@ -50,13 +50,14 @@ export function createHighlighter() {
   }
 
   return {
-    show(id: string, element: HTMLElement | undefined, label: string, ours = false) {
+    show(id: string, element: HTMLElement | undefined, label: string, ours = false, lift = 0) {
       if (!element) return hide()
       // Scroll once per step, so the user stays free to scroll elsewhere.
       const isNew = id !== stepId
       stepId = id
       target = element
       tag.textContent = label
+      box.style.setProperty('--lift', `${lift}px`)
       box.classList.toggle('ours', ours)
       if (!host.isConnected) {
         document.documentElement.append(host)

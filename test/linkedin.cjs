@@ -13,11 +13,12 @@ const pages = {
   '/developers/apps': () => '<h1>My apps</h1><button ' + go('/developers/apps/new') + '>Create app</button>',
   '/developers/apps/new': () => `<h1>Create an app</h1><form onsubmit="return false">
     <label>App name</label><input placeholder="Enter your app name">
-    <label>LinkedIn Page</label><input role="combobox" placeholder="Enter your company’s name or LinkedIn Company Page URL (eg, https://www.linkedin.com/company/...)">
+    <label>LinkedIn Page</label><input id="c" role="combobox" placeholder="Enter your company’s name or LinkedIn Company Page URL (eg, https://www.linkedin.com/company/...)" oninput="l.innerHTML = this.value ? '<div role=option onclick=pick()>Nany Bot</div>' : ''">
+    <div id="l" role="listbox"></div><script>window.pick = () => { c.value = 'Nany Bot'; l.innerHTML = '' }</script>
     <a href="/company/setup/new">Create a new LinkedIn Page</a>
     <label>Privacy policy URL</label><input placeholder="Begin with http:// or https://">
     <label>App logo</label><button type="button" onclick="document.getElementById('f').click()">Upload a logo</button><input id="f" type="file" style="display:none">
-    <h2>Legal agreement</h2><input type="checkbox" id="t"><label for="t">I have read and agree to these terms</label>
+    <h2>Legal agreement</h2><input type="checkbox" id="t" style="display:none"><label for="t">I have read and agree to these terms</label>
     <button type="button">Cancel</button><button type="submit" onclick="sessionStorage.terms = document.getElementById('t').checked ? 1 : 0; location.href='/developers/apps/123/settings'">Create app</button></form>`,
   '/developers/apps/123/settings': () => tabs + `<p>LinkedIn Page</p><div id="v"><button onclick="v.innerHTML='<p>Verified: Jul 19, 2025</p>'">Verify</button></div>`,
   '/developers/apps/123/products': () => tabs + `<script>
@@ -74,7 +75,11 @@ const pages = {
   await expect('create form: app name typed', 'Choose your company page')
   check((await page.getByPlaceholder('Enter your app name').inputValue()) === 'Nany Social auto publishing app', 'app name filled in')
   check(await panel.getByRole('link', { name: 'I have no company page: create one' }).count() + await panel.getByRole('button', { name: 'I have no company page: create one' }).count() > 0, 'offers a way to create a company page')
-  await page.getByRole('combobox').fill('Nany Bot')
+  await page.getByRole('combobox').fill('N')
+  await page.waitForTimeout(3500)
+  check(!(await page.getByPlaceholder('Begin with http').inputValue()), 'one typed letter is not a choice: the guide stays on the company page')
+  check((await panel.innerText('body')).includes('Choose your company page'), 'still asks for the company page while suggestions are open')
+  await page.getByRole('option', { name: 'Nany Bot' }).click()
   await page.waitForFunction(() => [...document.querySelectorAll('input')].some((i) => i.placeholder.startsWith('Begin') && i.value), null, { timeout: 30000 })
   check((await page.getByPlaceholder('Begin with http').inputValue()) === 'https://nanybot.com/privacy', 'privacy policy typed')
   await expect('then asks for the logo', 'Choose a logo')
