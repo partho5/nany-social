@@ -50,3 +50,10 @@ Parts: Create the app → Verify the app → Add the products → Connect to Nan
 "Request access to Share on LinkedIn": "You are requesting access to the Default Tier", Legal agreement with "LinkedIn API Terms Of Use", a terms checkbox that LinkedIn
 **already ticks**, buttons Cancel / Request access. The guide ticks the box only if it is not ticked, then clicks the pop-up's own "Request access" (the cards behind it
 have buttons with the same text, so the pop-up is searched on its own). Assumed: Sign In with LinkedIn shows the same pop-up.
+
+## Auth tab, seen on the real page (2026-12-09; values masked, nothing changed: the edit pencil was opened and Cancel pressed)
+- Rows `div.client-secret__field`: `label` "Client ID:" + text box; `label` "Primary Client Secret:" + **password** box whose value IS the secret (readable with no "Show"), then icon buttons Show / Copy / Remove, then "Generate a new Client Secret". Labels end with a colon.
+- Redirect block (`editable-block`): heading "Authorized redirect URLs for your app", addresses as list text, one pencil button (aria-label "Edit OAuth 2.0 scopes", LinkedIn's own wording) placed before the heading.
+  Edit mode: each address is a box (aria-label "redirect URL", placeholder "Begin with http:// or https://") with a delete button; button "Add redirect URL"; Cancel / Update.
+- Lesson: the first version of the guide looked for "Client ID" with no colon and waited forever with no highlight. Match labels loosely (strip the colon) and read values from boxes.
+- Assumed: a brand-new app with no address shows edit mode with no boxes; the guide clicks "Add redirect URL".

@@ -199,18 +199,26 @@ function productsStep(id: string): Step {
 const following = <T extends Element>(anchor: Element, list: T[]) =>
   list.filter((el) => anchor.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
 
+/**
+ * The redirect addresses block of the Auth tab (seen on the real page). Viewing: a heading, the addresses as text, and a
+ * pencil button (labelled "Edit …"). Editing: each address in a box labelled "redirect URL", a button "Add redirect URL",
+ * and Cancel / Update.
+ */
 function redirectStep(id: string): Step {
-  const input = box('redirect')
-  // Typed in, not saved yet: the box still holds the address.
-  if (input && input.value.trim() === CALLBACK_URL) {
-    return click('redirect-save', CONNECT, 'Save it', 'Click "Update".', button('Update'), {
-      autoRule: unambiguous('Update') ? wizard('redirect') : undefined
+  const heading = textElement('Authorized redirect URLs for your app')
+  if (!heading) return waiting(CONNECT)
+  const block = nearby(heading, (root) => (root.querySelector('button, input') ? root : undefined), 7)
+  const boxes = block ? (all('input', block) as HTMLInputElement[]).filter((el) => labelsOf(el).some((l) => l.includes('redirect url')) && !labelsOf(el).some((l) => l.includes('delete'))) : []
+  if (boxes.some((el) => el.value.trim() === CALLBACK_URL)) {
+    return click('redirect-save', CONNECT, 'Save it', 'Click "Update".', button('Update', block), {
+      autoRule: block && unambiguous('Update') ? wizard('redirect') : undefined
     })
   }
-  if (pageHas(CALLBACK_URL)) {
+  if (!boxes.length && pageHas(CALLBACK_URL)) {
     return { id: 'redirect-done', part: CONNECT, kind: 'info', title: `Connected to ${config.appName}`, instruction: 'The address is saved.' }
   }
-  if (input) {
+  const empty = boxes.find((el) => !el.value.trim())
+  if (empty) {
     return {
       id: 'redirect',
       part: CONNECT,
@@ -218,42 +226,43 @@ function redirectStep(id: string): Step {
       title: `Connect to ${config.appName}`,
       instruction: 'Copy this address and paste it in the highlighted box.',
       note: 'This is the address LinkedIn sends people back to after they connect.',
-      target: input,
-      field: input,
-      fill: { label: 'Add redirect URL', value: CALLBACK_URL },
+      target: empty,
+      field: empty,
+      fill: { label: 'Redirect URL', value: CALLBACK_URL },
       copyFirst: ['linkedin:redirect'],
       autoRule: wizard()
     }
   }
-  const heading = textElement('Authorized redirect URLs for your app')
-  const edit = heading && following(heading, all('button, [role="button"]')).find((el) => /edit|pencil|add/i.test(`${el.getAttribute('aria-label')} ${el.innerText}`))
+  if (boxes.length) {
+    return click('redirect-add', CONNECT, `Connect to ${config.appName}`, 'Click "Add redirect URL".', button('Add redirect URL', block), {
+      autoRule: wizard()
+    })
+  }
+  const edit = block && all('button', block).find((el) => labelsOf(el).some((l) => l.startsWith('edit')))
   return click('redirect-open', CONNECT, `Connect to ${config.appName}`, 'Click the pencil next to "Authorized redirect URLs for your app".', edit ?? heading, {
     links: [{ label: 'Open the Auth tab', url: appPage(id, 'auth') }],
-    autoRule: edit ? { repeatable: true } : undefined
+    autoRule: edit ? wizard() : undefined
   })
 }
 
-/** Client ID and Primary Client Secret as shown on the Auth tab. */
+/**
+ * Client ID and Primary Client Secret on the Auth tab (seen on the real page): each is a labelled row ("Client ID:",
+ * "Primary Client Secret:") holding a box. The secret's box is a password box, but its value is the real secret, so it
+ * can be read without pressing "Show".
+ */
 function authKeys() {
-  const idLabel = textElement('Client ID')
-  const secretLabel = textElement('Primary Client Secret')
-  // Look only inside the label's own row: once the search reaches a container that also holds the
-  // other label, a value found there could belong to the other key.
-  const valueNear = (label: Element | undefined, other: Element | undefined, ok: (v: string) => boolean) =>
-    label &&
-    nearby(
-      label,
-      (root) => {
-        if (other && root.contains(other)) return ''
-        return [...root.querySelectorAll<HTMLElement>('input, span, div, p')]
-          .map((el) => ((el as HTMLInputElement).value ?? el.textContent ?? '').trim())
-          .find((v) => ok(v))
-      },
-      4
-    )
-  const appId = valueNear(idLabel, secretLabel, (v) => /^(?=.*\d)[a-z0-9]{10,20}$/i.test(v)) ?? ''
-  const secret = valueNear(secretLabel, idLabel, (v) => v.length >= 12 && /\d/.test(v) && !/^[•●*\s]+$/.test(v) && !/\s/.test(v) && !/client/i.test(v))
-  return { appId, secret, label: secretLabel }
+  const row = (name: string) => {
+    const label = all('label, span, div').find((el) => norm(el.innerText).replace(/:$/, '') === norm(name))
+    const input = label && nearby(label, (root) => root.querySelector<HTMLInputElement>('input') ?? undefined, 2)
+    return { label, value: (input?.value ?? '').trim() }
+  }
+  const id = row('Client ID')
+  const secret = row('Primary Client Secret')
+  return {
+    appId: /^[a-z0-9]{8,}$/i.test(id.value) ? id.value : '',
+    secret: secret.value.length >= 8 && !/\s/.test(secret.value) && !/^[•●*]+$/.test(secret.value) ? secret.value : undefined,
+    label: secret.label
+  }
 }
 
 function keysStep(page: PageContext): Step {
@@ -262,28 +271,21 @@ function keysStep(page: PageContext): Step {
   if (appId && secret) {
     return { id: 'done', part: KEYS, kind: 'info', title: 'All done', instruction: 'Saving your keys…', keys: { appId, secret } }
   }
-  const eye = label && nearby(label, (root) => all('button, [role="button"]', root).find((el) => /show|reveal|eye|visib/i.test(`${el.getAttribute('aria-label')} ${el.getAttribute('title')} ${el.innerText}`)), 4)
-  const press = page.pressed('Show')
-  if (!appId || press?.copiedSince || (press && press.ago > 2500)) {
-    return {
-      id: 'paste-secret',
-      part: KEYS,
-      kind: 'manual',
-      title: 'Your turn: copy your keys',
-      instruction: appId
-        ? 'Copy the Primary Client Secret on the page, then paste it in the box below.'
-        : 'Copy the Client ID and the Primary Client Secret on the page, then paste them in the boxes below.',
-      target: label,
-      tag: 'Your turn: copy this',
-      askSecret: { spot: !!press?.copiedSince },
-      keys: { appId }
-    }
+  // The boxes could not be read: the user copies them.
+  const press = page.pressed('Copy')
+  return {
+    id: 'paste-secret',
+    part: KEYS,
+    kind: 'manual',
+    title: 'Your turn: copy your keys',
+    instruction: appId
+      ? 'Copy the Primary Client Secret on the page, then paste it in the box below.'
+      : 'Copy the Client ID and the Primary Client Secret on the page, then paste them in the boxes below.',
+    target: label,
+    tag: 'Your turn: copy this',
+    askSecret: { spot: !!press?.copiedSince },
+    keys: { appId }
   }
-  return click('show-secret', KEYS, 'Get your keys', 'Click the eye next to "Primary Client Secret" to show it.', eye ?? label, {
-    kind: 'click',
-    keys: { appId },
-    note: 'LinkedIn may ask for your password.'
-  })
 }
 
 function resolve(page: PageContext): Step {

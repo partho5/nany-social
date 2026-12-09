@@ -30,9 +30,14 @@ const pages = {
     document.write('<h2>Available products</h2>' + names.filter((n) => !done.includes(n)).map((n) => '<div><h3>' + n + '</h3><button onclick="openDlg(\\'' + n + '\\')">Request access</button></div>').join(''))
   </script>`,
   '/developers/apps/123/auth': () => tabs + `<h3>Application credentials</h3>
-    <div><span>Client ID</span><span>${CLIENT}</span></div>
-    <div><span>Primary Client Secret</span><span id="s">••••••••••••••••</span><button aria-label="Show" onclick="s.textContent='${SECRET}'">eye</button></div>
-    <h3>Authorized redirect URLs for your app</h3><div id="r"><button aria-label="Edit" onclick="r.innerHTML='<input placeholder=&quot;Add redirect URL&quot;><button onclick=&quot;sessionStorage.redirect = document.querySelector(\\'#r input\\').value; r.innerHTML = sessionStorage.redirect&quot;>Update</button>'">pencil</button></div>`
+    <div class="client-secret__field"><label>Client ID:</label><input type="text" value="${CLIENT}"></div>
+    <div class="client-secret__field"><label>Primary Client Secret:</label><input type="password" value="${SECRET}"><button><span>Show</span></button><button><span>Copy</span></button></div>
+    <div id="blk"><button aria-label="Edit OAuth 2.0 scopes" onclick="edit()">pencil</button><h3>Authorized redirect URLs for your app</h3><div id="r"><ul><li>https://old.example.com/cb</li></ul></div></div>
+    <script>
+      window.edit = () => { r.innerHTML = '<div><input aria-label="redirect URL" placeholder="Begin with http:// or https://" value="https://old.example.com/cb"><button aria-label="delete redirect URL entry">x</button></div><div id="more"></div><button onclick="addBox()">Add redirect URL</button><button>Cancel</button><button onclick="save()">Update</button>' }
+      window.addBox = () => { const d = document.createElement('div'); const i = document.createElement('input'); i.setAttribute('aria-label', 'redirect URL'); i.placeholder = 'Begin with http:// or https://'; d.append(i); more.append(d) }
+      window.save = () => { const v = [...document.querySelectorAll('#r input')].map(i => i.value); sessionStorage.redirect = v[v.length - 1]; r.innerHTML = '<ul>' + v.map(x => '<li>' + x + '</li>').join('') + '</ul>' }
+    </script>`
 }
 
 ;(async () => {
@@ -108,8 +113,6 @@ const pages = {
 
   await page.waitForFunction(() => sessionStorage.redirect, null, { timeout: 60000 })
   check((await page.evaluate(() => sessionStorage.redirect)) === 'https://social.nanybot.com/integrations/social/linkedin', 'redirect address entered and updated')
-  await expect('then asks to show the secret', 'click the eye')
-  await page.getByRole('button', { name: 'Show' }).click()
   await expect('keys read', 'LinkedIn Personal is done')
   const done = await panel.locator('body').innerText()
   check(done.includes('Client ID') && done.includes('Primary Client Secret'), 'final screen uses LinkedIn names')
