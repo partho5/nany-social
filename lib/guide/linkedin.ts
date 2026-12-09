@@ -217,14 +217,16 @@ function redirectStep(id: string): Step {
   if (!boxes.length && pageHas(CALLBACK_URL)) {
     return { id: 'redirect-done', part: CONNECT, kind: 'info', title: `Connected to ${config.appName}`, instruction: 'The address is saved.' }
   }
-  const empty = boxes.find((el) => !el.value.trim())
+  // A wrong address for this same connection (a typo, or the main domain without the subdomain) is replaced, not kept beside ours.
+  const wrong = boxes.find((el) => el.value.trim().endsWith(new URL(CALLBACK_URL).pathname) && el.value.trim() !== CALLBACK_URL)
+  const empty = wrong ?? boxes.find((el) => !el.value.trim())
   if (empty) {
     return {
       id: 'redirect',
       part: CONNECT,
       kind: 'type',
       title: `Connect to ${config.appName}`,
-      instruction: 'Copy this address and paste it in the highlighted box.',
+      instruction: wrong ? 'The address in the highlighted box is not the right one. Replace it with this address.' : 'Copy this address and paste it in the highlighted box.',
       note: 'This is the address LinkedIn sends people back to after they connect.',
       target: empty,
       field: empty,
@@ -239,7 +241,9 @@ function redirectStep(id: string): Step {
     })
   }
   const edit = block && all('button', block).find((el) => labelsOf(el).some((l) => l.startsWith('edit')))
+  const saved = norm(block?.innerText).includes(norm(new URL(CALLBACK_URL).pathname))
   return click('redirect-open', CONNECT, `Connect to ${config.appName}`, 'Click the pencil next to "Authorized redirect URLs for your app".', edit ?? heading, {
+    note: saved ? `The saved address is not the one ${config.appName} needs. The guide corrects it.` : undefined,
     links: [{ label: 'Open the Auth tab', url: appPage(id, 'auth') }],
     autoRule: edit ? wizard() : undefined
   })

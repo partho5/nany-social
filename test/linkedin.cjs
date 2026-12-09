@@ -32,11 +32,11 @@ const pages = {
   '/developers/apps/123/auth': () => tabs + `<h3>Application credentials</h3>
     <div class="client-secret__field"><label>Client ID:</label><input type="text" value="${CLIENT}"></div>
     <div class="client-secret__field"><label>Primary Client Secret:</label><input type="password" value="${SECRET}"><button><span>Show</span></button><button><span>Copy</span></button></div>
-    <div id="blk"><button aria-label="Edit OAuth 2.0 scopes" onclick="edit()">pencil</button><h3>Authorized redirect URLs for your app</h3><div id="r"><ul><li>https://old.example.com/cb</li></ul></div></div>
+    <div id="blk"><button aria-label="Edit OAuth 2.0 scopes" onclick="edit()">pencil</button><h3>Authorized redirect URLs for your app</h3><div id="r"><ul><li>https://nanybot.com/integrations/social/linkedin</li></ul></div></div>
     <script>
-      window.edit = () => { r.innerHTML = '<div><input aria-label="redirect URL" placeholder="Begin with http:// or https://" value="https://old.example.com/cb"><button aria-label="delete redirect URL entry">x</button></div><div id="more"></div><button onclick="addBox()">Add redirect URL</button><button>Cancel</button><button onclick="save()">Update</button>' }
-      window.addBox = () => { const d = document.createElement('div'); const i = document.createElement('input'); i.setAttribute('aria-label', 'redirect URL'); i.placeholder = 'Begin with http:// or https://'; d.append(i); more.append(d) }
-      window.save = () => { const v = [...document.querySelectorAll('#r input')].map(i => i.value); sessionStorage.redirect = v[v.length - 1]; r.innerHTML = '<ul>' + v.map(x => '<li>' + x + '</li>').join('') + '</ul>' }
+      window.edit = () => { r.innerHTML = '<div><input aria-label="redirect URL" placeholder="Begin with http:// or https://" value="https://nanybot.com/integrations/social/linkedin"><button aria-label="delete redirect URL entry">x</button></div><div id="more"></div><button onclick="addBox()">Add redirect URL</button><button>Cancel</button><button onclick="save()">Update</button>' }
+      window.addBox = () => { const d = document.createElement('div'); const i = document.createElement('input'); i.setAttribute('aria-label', 'redirect URL'); i.onchange = () => { i.dataset.model = i.value }; i.placeholder = 'Begin with http:// or https://'; d.append(i); more.append(d) }
+      window.save = () => { const v = [...document.querySelectorAll('#r input')].map(i => i.dataset.model === undefined ? i.value : i.dataset.model).filter(Boolean); sessionStorage.redirect = v[v.length - 1]; sessionStorage.count = v.length; r.innerHTML = '<ul>' + v.map(x => '<li>' + x + '</li>').join('') + '</ul>' }
     </script>`
 }
 
@@ -113,6 +113,7 @@ const pages = {
 
   await page.waitForFunction(() => sessionStorage.redirect, null, { timeout: 60000 })
   check((await page.evaluate(() => sessionStorage.redirect)) === 'https://social.nanybot.com/integrations/social/linkedin', 'redirect address entered and updated')
+  check((await page.evaluate(() => sessionStorage.count)) === '1', 'the wrong saved address (main domain, no subdomain) was replaced, not kept beside ours')
   await expect('keys read', 'LinkedIn Personal is done')
   const done = await panel.locator('body').innerText()
   check(done.includes('Client ID') && done.includes('Primary Client Secret'), 'final screen uses LinkedIn names')

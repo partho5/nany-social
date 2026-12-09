@@ -78,7 +78,12 @@ export function fillField(el: HTMLInputElement, value: string, pressEnter = fals
   el.focus()
   setValue.call(el, value)
   el.dispatchEvent(new Event('input', { bubbles: true }))
-  if (!pressEnter) return
+  // Some pages (LinkedIn) only take the text into their form when the box is committed, as when the user leaves it.
+  el.dispatchEvent(new Event('change', { bubbles: true }))
+  if (!pressEnter) {
+    el.blur()
+    return
+  }
   // Give the page time to react to the text before confirming it.
   setTimeout(() => {
     const enter = { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }
