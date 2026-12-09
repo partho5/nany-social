@@ -434,7 +434,8 @@ function resolve(page: PageContext): Step {
       instruction: `Make a project just for ${config.appName}.`,
       note: `Already made one called "${projectName()}"? Choose it at the top of the page instead.`,
       links: [{ label: 'Create a project', url }],
-      autoRule: { link: url, delay: 3000 }
+      // Only from the console's home pages: pages like Manage resources are the user's own business.
+      autoRule: ['/', '/welcome'].includes(path) || path.startsWith('/home') ? { link: url, delay: 3000 } : undefined
     }
   }
 
