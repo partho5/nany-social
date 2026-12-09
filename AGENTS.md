@@ -24,7 +24,7 @@ The rules that follow from this, all set or approved by the owner:
 8. **Same experience on every platform**: each step says what to do, what to highlight, what to type,
    and an optional extra note.
 
-**Before adding a platform, read `docs/lessons-learned.md`**: the failures and edge cases from Facebook and YouTube
+**Before adding a platform, read `docs/lessons-learned.md`**: the failures and edge cases from Facebook, YouTube and LinkedIn
 (button-enabled traps, truncated titles, the old project shown after Create, secrets shown once, and more).
 
 ### Working with the owner
@@ -66,7 +66,7 @@ guide (`lib/guide/instagram.ts`, shares Meta's screens through `lib/guide/meta.t
 LinkedIn Personal (2026-12-09, see `docs/linkedin-flow.md`): `lib/guide/linkedin.ts`, one content script on all of www.linkedin.com. Journey: create app (name, company page and logo are the
 user's; privacy URL typed) → verify with the company page → add Share on LinkedIn and Sign In with LinkedIn (no Advertising API) → redirect address → keys on the Auth tab.
 The server's personal LinkedIn provider asks only `openid profile w_member_social` (changed 2026-12-09, owner's decision; LinkedIn Page keeps its 7 scopes), so no LinkedIn approval is waited for. LinkedIn Page is not built yet.
-Most pages after "Create app" and the Auth tab are **assumed**, not seen; see the flow doc.
+The create form, products pop-up and Auth tab were seen on the real site; the verify step and a brand-new app's pages are **assumed**. The owner's Client ID and Secret were proven end to end (approval, token, a test post): see the flow doc.
 
 Facebook journey: developer home → My Apps → Create App → name → use case → business →
 requirements → overview → password → dashboard → permissions → callback URL → privacy URL → keys.

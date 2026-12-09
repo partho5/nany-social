@@ -15,6 +15,10 @@ export function createHighlighter() {
         background: var(--c); color: #fff; font: 700 14px/1 system-ui, sans-serif;
         padding: 8px 10px; border-radius: 6px; }
       .below .tag { bottom: auto; top: calc(100% + 8px); }
+      /* Beside the target, when there is room: above it, the tag covers the line of the page above. */
+      /* A wide target with no room beside it: the tag sits at its right end, so it leaves the labels on the left readable. */
+      .end .tag { left: auto; right: -4px; }
+      .right .tag { bottom: auto; top: 50%; left: calc(100% + 14px); transform: translateY(-50%); }
       @keyframes pulse {
         0%, 100% { box-shadow: 0 0 12px 4px color-mix(in srgb, var(--c) 55%, transparent); }
         50% { box-shadow: 0 0 28px 12px color-mix(in srgb, var(--c) 75%, transparent); }
@@ -36,6 +40,9 @@ export function createHighlighter() {
       box.style.width = `${rect.width + 8}px`
       box.style.height = `${rect.height + 8}px`
       box.classList.toggle('below', rect.top < 60)
+      const beside = rect.right + 14 + tag.offsetWidth + 24 < window.innerWidth
+      box.classList.toggle('right', beside)
+      box.classList.toggle('end', !beside && rect.width > tag.offsetWidth * 2)
     }
     frame = requestAnimationFrame(follow)
   }

@@ -1,6 +1,6 @@
 # Lessons learned: failures and edge cases to avoid on the next platform
 
-Written 2026-12-09 from building Facebook and YouTube. Each item is something that actually went wrong (or nearly did).
+Written 2026-12-09 from building Facebook, YouTube and LinkedIn. Each item is something that actually went wrong (or nearly did).
 Read it before adding a platform; add to it whenever a new failure shows up. The Facebook-only selector traps are in
 `AGENTS.md` ("Things that bite"); this file is about patterns that repeat on every platform.
 
@@ -89,6 +89,45 @@ Read it before adding a platform; add to it whenever a new failure shows up. The
   the first load of a tab opened by the extension bypasses Playwright's routing; delete keys only after leaving the page that shows them.
 - **A fresh browser profile finds what a configured account hides.** Ask the owner to run each new platform in one.
 
+## 7. From LinkedIn (2026-12-09): found by the owner's real runs
+
+Each of these made the guide stall, highlight the wrong thing, or loop. All were invisible on stand-in pages until the replica was rebuilt from the real DOM.
+
+**Finding things**
+- **Labels carry punctuation.** The real label is "Client ID:" (colon). Compare with the trailing colon stripped. A strict match found nothing and the guide waited forever with no highlight.
+- **The same words appear twice.** "Client ID:" is also in the app header. Take the first match that sits in a row with the control you need, not the first match.
+- **Controls are often hidden; their label is the target.** LinkedIn's checkbox is see-through (opacity 0) and its file input is 1x1 pixel. Find the box by its label text, highlight and click the visible label.
+- **A pop-up repeats the page's button text.** "Request access" exists on every product card and in the pop-up. Search inside the pop-up, found through its heading.
+- **Climb to the right container.** "Add redirect URL" lives in an inner container, "Update" and the pencil in the outer one. Stopping at the first container with any button missed "Update". Climb until the container holds what the step needs.
+- **Read secrets from the boxes.** A password box holds the real value, so the guide can read it with no "Show" press. Check the real page: do not assume a secret needs a reveal step.
+
+**Detecting state**
+- **One typed letter is not a choice.** A company search box was treated as chosen after one letter. On the real page the box is hidden after a pick and a card replaces it. Look at the real DOM before choosing the "done" signal, and prefer a signal the user cannot trigger by half-finishing.
+- **Edit mode and view mode differ, and so does the empty state.** The same block has a pencil (view), boxes plus "Add" plus Update/Cancel (edit), and, for a new app, no boxes at all. Handle all three. Never let the fallback be "highlight the heading": it points at text, not at an action.
+- **A wrong value saved earlier loops the guide.** The user's app had the callback address under the main domain without the subdomain, so the guide never found its own address and kept asking for the pencil. Detect "the same connection, wrong domain", replace it in its own box, and say so in a note. Never add a second address beside a wrong one.
+- **Pre-ticked boxes.** LinkedIn ticks the terms box in the product pop-up already. Tick only when unticked.
+- **One step id per repeated item** (`product-0`, `product-1`), or the "once per visit" rule keeps the second one from running by itself.
+
+**Doing things**
+- **Programmatic typing may not reach the page's own form model.** Frameworks such as Ember bind on change or blur. `fillField` now also sends `change` and blurs the box.
+- **Navigate by itself only from home pages.** The LinkedIn guide sent every non-developer page, even an OAuth consent screen, to the apps list. Only the home page and feed are left automatically.
+- **The side panel acts on the active tab, including a tab the agent opened to look at a real page.** Expect the guide to highlight (and possibly click) there.
+
+**Highlight**
+- **The tag covers its neighbour.** Rows 32px apart and a 30px tag above-left hid the "Client ID:" label. The tag now sits beside the target when there is room, at the right end of a wide target when there is not, and `tagLift` raises it where a hint sits right above the box.
+
+**The platform's rules (check before promising anything)**
+- **A company page is required for every LinkedIn app, even to post to a personal profile**, and a Page super admin must verify the app. Users cannot borrow the owner's page: they cannot verify it.
+- **Check what the receiving server asks for.** The server asked for 7 scopes and refused the connection if any was missing; four needed LinkedIn's manual approval. The owner narrowed the personal provider to `openid profile w_member_social`, which needs only two instant products.
+- **Tokens without the partner product last about 60 days with no refresh token.** Users reconnect then.
+- **Proving a secret needs a real authorization code.** LinkedIn checks the code before the secret, so a dummy-code request gives the same error for a right or a wrong secret. A real approval, exchange and a test post are the only proof. Posting needs a member token (sign-in and consent), never the app keys alone.
+
+**Working on real pages**
+- **Inspect with values masked** (print lengths and structure, never secrets). If you open an edit mode to see it, press Cancel, and close your tab.
+- **Rebuild the replica from the real DOM dump** (hidden checkbox, wrapper containers, a hidden search box, the extra header label) and keep one replica scenario per state: new app, wrong saved value, finished app.
+- **Wait for the panel to render before reading its text in a test** (a Facebook check failed once on timing alone).
+- **Never type a password.** A sign-in the user must do: stop and say so.
+
 ## Checklist for a new platform
 
 1. Walk the real flow read-only; write `docs/<platform>-flow.md`, marking each item seen / assumed.
@@ -99,3 +138,5 @@ Read it before adding a platform; add to it whenever a new failure shows up. The
 6. Give every automatic step a fallback (highlight plus plain words); never a dead end.
 7. Add the replica test with the failures above, then ask the owner for a fresh-profile run.
 8. Update `AGENTS.md`, `README.md`, `TODO.md`, and this file.
+9. Rebuild the replica from the real DOM for each state (empty, wrong saved value, finished), including hidden controls and repeated labels.
+10. Prove the keys with a real run when possible (approval, exchange, test post), since some platforms check the code before the secret.

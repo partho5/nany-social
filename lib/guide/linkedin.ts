@@ -207,7 +207,16 @@ const following = <T extends Element>(anchor: Element, list: T[]) =>
 function redirectStep(id: string): Step {
   const heading = textElement('Authorized redirect URLs for your app')
   if (!heading) return waiting(CONNECT)
-  const block = nearby(heading, (root) => (root.querySelector('button, input') ? root : undefined), 7)
+  // The block that holds the pencil (viewing) or Update / Cancel (editing). The addresses and "Add redirect URL" sit in a smaller
+  // container inside it, so climbing only until a button shows up would stop too low and miss Update.
+  const block = nearby(
+    heading,
+    (root) =>
+      all('button', root).some((el) => labelsOf(el).some((l) => l.startsWith('edit')) || ['update', 'cancel'].includes(norm(el.innerText)))
+        ? root
+        : undefined,
+    9
+  )
   const boxes = block ? (all('input', block) as HTMLInputElement[]).filter((el) => labelsOf(el).some((l) => l.includes('redirect url')) && !labelsOf(el).some((l) => l.includes('delete'))) : []
   if (boxes.some((el) => el.value.trim() === CALLBACK_URL)) {
     return click('redirect-save', CONNECT, 'Save it', 'Click "Update".', button('Update', block), {
@@ -235,13 +244,15 @@ function redirectStep(id: string): Step {
       autoRule: wizard()
     }
   }
-  if (boxes.length) {
-    return click('redirect-add', CONNECT, `Connect to ${config.appName}`, 'Click "Add redirect URL".', button('Add redirect URL', block), {
-      autoRule: wizard()
+  // With no address saved, LinkedIn shows "+ Add redirect URL" right away and no pencil: that button is the way in.
+  const add = block && button('Add redirect URL', block)
+  if (boxes.length || add) {
+    return click('redirect-add', CONNECT, `Connect to ${config.appName}`, 'Click "Add redirect URL".', add, {
+      autoRule: add ? wizard() : undefined
     })
   }
   const edit = block && all('button', block).find((el) => labelsOf(el).some((l) => l.startsWith('edit')))
-  const saved = norm(block?.innerText).includes(norm(new URL(CALLBACK_URL).pathname))
+  const saved = norm((block as HTMLElement | undefined)?.innerText).includes(norm(new URL(CALLBACK_URL).pathname))
   return click('redirect-open', CONNECT, `Connect to ${config.appName}`, 'Click the pencil next to "Authorized redirect URLs for your app".', edit ?? heading, {
     note: saved ? `The saved address is not the one ${config.appName} needs. The guide corrects it.` : undefined,
     links: [{ label: 'Open the Auth tab', url: appPage(id, 'auth') }],
@@ -256,27 +267,38 @@ function redirectStep(id: string): Step {
  */
 function authKeys() {
   const row = (name: string) => {
-    const label = all('label, span, div').find((el) => norm(el.innerText).replace(/:$/, '') === norm(name))
-    const input = label && nearby(label, (root) => root.querySelector<HTMLInputElement>('input') ?? undefined, 2)
-    return { label, value: (input?.value ?? '').trim() }
+    // The words also appear elsewhere (the app's header says "Client ID:" too), so take the first one that sits in a row with a box.
+    const labels = all('label, span, div').filter((el) => norm(el.innerText).replace(/:$/, '') === norm(name))
+    for (const label of labels) {
+      const input = nearby(label, (root) => root.querySelector<HTMLInputElement>('input') ?? undefined, 2)
+      // The whole row is what gets highlighted, so the tag goes beside it and covers no label.
+      const rowEl = nearby(label, (root) => (root.querySelector('input') ? (root as HTMLElement) : undefined), 2)
+      if (input) return { label, row: rowEl, value: input.value.trim() }
+    }
+    return { label: labels[0], row: undefined, value: '' }
   }
   const id = row('Client ID')
   const secret = row('Primary Client Secret')
   return {
     appId: /^[a-z0-9]{8,}$/i.test(id.value) ? id.value : '',
     secret: secret.value.length >= 8 && !/\s/.test(secret.value) && !/^[•●*]+$/.test(secret.value) ? secret.value : undefined,
-    label: secret.label
+    label: secret.label,
+    row: secret.row,
+    idRow: id.row
   }
 }
 
 function keysStep(page: PageContext): Step {
-  const { appId, secret, label } = authKeys()
+  const { appId, secret, label, row, idRow } = authKeys()
   if (!label) return waiting(KEYS)
   if (appId && secret) {
-    return { id: 'done', part: KEYS, kind: 'info', title: 'All done', instruction: 'Saving your keys…', keys: { appId, secret } }
+    return { id: 'done', part: KEYS, kind: 'info', title: 'All done', instruction: 'Saving your keys…', keys: { appId, secret }, target: row ?? label, tag: 'Reading your keys…' }
   }
-  // The boxes could not be read: the user copies them.
+  // The boxes could not be read: the user copies them. The glow covers what is still missing: both rows (their common
+  // container) when the Client ID is missing, as the panel then asks for both.
   const press = page.pressed('Copy')
+  const both = !appId && row && idRow ? nearby(row, (root) => (root.contains(idRow) ? (root as HTMLElement) : undefined), 4) : undefined
+  const target = !appId ? both ?? idRow ?? row ?? label : row ?? label
   return {
     id: 'paste-secret',
     part: KEYS,
@@ -285,8 +307,8 @@ function keysStep(page: PageContext): Step {
     instruction: appId
       ? 'Copy the Primary Client Secret on the page, then paste it in the box below.'
       : 'Copy the Client ID and the Primary Client Secret on the page, then paste them in the boxes below.',
-    target: label,
-    tag: 'Your turn: copy this',
+    target,
+    tag: appId ? 'Your turn: copy this' : 'Your turn: copy both',
     askSecret: { spot: !!press?.copiedSince },
     keys: { appId }
   }
@@ -295,7 +317,18 @@ function keysStep(page: PageContext): Step {
 function resolve(page: PageContext): Step {
   const path = page.url.pathname.replace(/\/+$/, '')
   if (!path.startsWith('/developers')) {
-    return advance('elsewhere', CREATE, 'Go to your apps', 'Open the LinkedIn developer apps page to continue.', 'Open my apps', APPS)
+    // Only LinkedIn's home pages are left by themselves; any other page (a consent screen, a profile) is the user's own business.
+    if (path === '' || path.startsWith('/feed')) {
+      return advance('elsewhere', CREATE, 'Go to your apps', 'Open the LinkedIn developer apps page to continue.', 'Open my apps', APPS)
+    }
+    return {
+      id: 'elsewhere',
+      part: CREATE,
+      kind: 'info',
+      title: 'Go to your apps',
+      instruction: 'Open the LinkedIn developer apps page to continue.',
+      links: [{ label: 'Open my apps', url: APPS }]
+    }
   }
   if (path === '/developers/apps/new') return createStep(page)
   const [, id = '', tab = ''] = path.match(/^\/developers\/apps\/(\d+)(?:\/(\w+))?/) ?? []

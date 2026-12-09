@@ -181,3 +181,10 @@ Sign In with LinkedIn using OpenID Connect, Advertising API (needs LinkedIn's ap
 - [x] Replica test `test/linkedin.cjs`
 - [ ] Docs (README, AGENTS, lessons), commit
 - [ ] Owner runs it in a fresh profile
+
+## Phase 22: LinkedIn fixes from the owner's real run (2026-12-09)
+- [ ] Redirect block with no address saved shows "+ Add redirect URL" and no pencil: click that button (it fell back to highlighting the heading above it)
+- [ ] Keys: while they are read, highlight them with "Reading your keys" so the owner sees the guide act (the redirect step before it stays first)
+- [ ] Highlighter: put the tag to the right of the target when there is room, so it never covers the label above (all platforms)
+- [ ] Replica test: empty redirect state (Add button only) + the wrong-address state; look at a screenshot of the tag position
+- [x] LinkedIn guide left every non-developer page by itself (it would have hijacked a consent screen): only /feed and the home page are left automatically now (lessons-learned rule: navigate by itself only from home pages)

@@ -57,3 +57,7 @@ have buttons with the same text, so the pop-up is searched on its own). Assumed:
   Edit mode: each address is a box (aria-label "redirect URL", placeholder "Begin with http:// or https://") with a delete button; button "Add redirect URL"; Cancel / Update.
 - Lesson: the first version of the guide looked for "Client ID" with no colon and waited forever with no highlight. Match labels loosely (strip the colon) and read values from boxes.
 - Assumed: a brand-new app with no address shows edit mode with no boxes; the guide clicks "Add redirect URL".
+
+## Proven end to end (2026-12-09, the owner's own test app, which the owner said they would delete)
+Authorization with `openid profile w_member_social` → code exchanged with the Client ID and Primary Client Secret → token (scope as asked, about 60 days, **no refresh token**) → `/v2/userinfo` worked → `POST /rest/posts` (version 202601, author `urn:li:person:<sub>`) answered 201.
+A dummy-code request cannot prove a secret: LinkedIn answers "authorization code not found" for a right or a wrong secret alike.
