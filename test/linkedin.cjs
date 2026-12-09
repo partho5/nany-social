@@ -24,9 +24,10 @@ const pages = {
   '/developers/apps/123/products': () => tabs + `<script>
     const done = JSON.parse(sessionStorage.added || '[]')
     const names = ['Share on LinkedIn', 'Sign In with LinkedIn using OpenID Connect', 'Advertising API']
-    window.add = (n) => { sessionStorage.added = JSON.stringify([...done, n]); location.reload() }
+    window.add = (n) => { sessionStorage.agreed = (sessionStorage.agreed || '') + (document.getElementById('dc').checked ? 'Y' : 'N'); sessionStorage.added = JSON.stringify([...done, n]); location.reload() }
+    window.openDlg = (n) => { document.body.insertAdjacentHTML('beforeend', '<div role=dialog><h2>Request access to ' + n + '</h2><input type=checkbox id=dc ' + (done.length === 0 ? 'checked' : '') + '><label for=dc>I have read and agree to these terms</label><button>Cancel</button><button onclick="add(\\'' + n + '\\')">Request access</button></div>') }
     document.write('<h2>Added products</h2>' + names.filter((n) => done.includes(n)).map((n) => '<div><h3>' + n + '</h3></div>').join(''))
-    document.write('<h2>Available products</h2>' + names.filter((n) => !done.includes(n)).map((n) => '<div><h3>' + n + '</h3><button onclick="add(\\'' + n + '\\')">Request access</button></div>').join(''))
+    document.write('<h2>Available products</h2>' + names.filter((n) => !done.includes(n)).map((n) => '<div><h3>' + n + '</h3><button onclick="openDlg(\\'' + n + '\\')">Request access</button></div>').join(''))
   </script>`,
   '/developers/apps/123/auth': () => tabs + `<h3>Application credentials</h3>
     <div><span>Client ID</span><span>${CLIENT}</span></div>
@@ -99,10 +100,9 @@ const pages = {
   await expect('settings: asks the user to verify', 'Your turn: verify your app')
   await page.getByRole('button', { name: 'Verify' }).click()
   await page.waitForURL('**/123/products', { timeout: 60000 })
-  await expect('products: Share on LinkedIn first', 'Add "Share on LinkedIn"')
-  await page.getByRole('button', { name: 'Request access' }).first().click()
-  await expect('then Sign In with LinkedIn', 'Add "Sign In with LinkedIn using OpenID Connect"')
-  await page.getByRole('button', { name: 'Request access' }).first().click()
+  // The guide opens each product's pop-up, ticks the terms box when it is not ticked, and confirms.
+  await page.waitForURL('**/123/auth', { timeout: 90000 })
+  check(await page.evaluate(() => sessionStorage.agreed === 'YY'), 'both pop-ups confirmed with the terms ticked (one was ticked by LinkedIn, one by the extension)', await page.evaluate(() => sessionStorage.agreed))
   await page.waitForURL('**/123/auth', { timeout: 60000 })
   check(!(await page.evaluate(() => sessionStorage.added)).includes('Advertising API'), 'Advertising API is not requested')
 

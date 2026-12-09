@@ -152,7 +152,34 @@ const addedProducts = () => {
   return from < 0 ? '' : text.slice(from, to < 0 ? undefined : to)
 }
 
+/** LinkedIn's "Request access to <product>" pop-up, when open: its heading, and what is inside it. */
+function productDialog() {
+  const heading = all('h1, h2, h3, [role="heading"]').find((el) => norm(el.innerText).startsWith('request access to '))
+  if (!heading) return undefined
+  const root = nearby(heading, (el) => (button('Request access', el) ? el : undefined), 8)
+  if (!root) return undefined
+  const product = heading.innerText.trim().replace(/^request access to /i, '')
+  const box = [...root.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')][0]
+  return { product, root, box, submit: button('Request access', root), cancel: button('Cancel', root) }
+}
+
 function productsStep(id: string): Step {
+  const dialog = productDialog()
+  if (dialog) {
+    // Not one of our two products (the user opened another): close it.
+    if (!PRODUCT_NAMES.some((name) => norm(name) === norm(dialog.product))) {
+      return click('product-other', PRODUCTS, 'Close this pop-up', `This is not a product ${config.appName} needs. Click "Cancel".`, dialog.cancel, { kind: 'manual' })
+    }
+    // LinkedIn usually ticks the terms box already; tick it only when it is not.
+    if (dialog.box && !dialog.box.checked) {
+      return click('product-terms', PRODUCTS, 'Accept the terms', 'Tick "I have read and agree to these terms".', termsTarget(dialog.box), {
+        autoRule: { repeatable: true, needsTerms: true }
+      })
+    }
+    return click('product-confirm', PRODUCTS, `Add "${dialog.product}"`, 'Click "Request access" in the pop-up.', dialog.submit, {
+      autoRule: dialog.submit ? { repeatable: true, needsTerms: true } : undefined
+    })
+  }
   if (!pageHas('Added products') && !pageHas('Available products')) return waiting(PRODUCTS)
   const added = norm(addedProducts())
   const missing = PRODUCT_NAMES.find((name) => !added.includes(norm(name)))
@@ -161,10 +188,10 @@ function productsStep(id: string): Step {
   }
   const heading = textElement(missing)
   const request = heading && nearby(heading, (root) => button('Request access', root), 6)
-  return click('product', PRODUCTS, `Add "${missing}"`, `Click "Request access" under "${missing}".`, request, {
-    kind: 'manual',
-    note: 'LinkedIn may ask you to tick a box and confirm. Do that, and the guide carries on.',
-    tag: 'Your turn: click here'
+  // One step per product, so the second is done by itself too.
+  return click(`product-${PRODUCT_NAMES.indexOf(missing)}`, PRODUCTS, `Add "${missing}"`, `Click "Request access" under "${missing}".`, request, {
+    note: 'LinkedIn then asks you to confirm in a pop-up. The extension does that too.',
+    autoRule: request ? { repeatable: true, needsTerms: true } : undefined
   })
 }
 

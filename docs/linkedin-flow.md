@@ -45,3 +45,8 @@ Parts: Create the app → Verify the app → Add the products → Connect to Nan
 - Logo: the real `input#appLogoImageUpload` is 1x1; the visible control is `label.image-uploader__upload-label` ("Upload a logo", 126x32), inside two `div`s with the same text.
 - Terms: checkbox is 13x13 with opacity 0; its visible control is `label.checkbox-set__label` (257x20).
 - App name and privacy boxes have no tied labels: found by placeholder ("Enter your app name", "Begin with http:// or https://").
+
+## Products pop-up, seen (owner's screenshot, 2026-12-09)
+"Request access to Share on LinkedIn": "You are requesting access to the Default Tier", Legal agreement with "LinkedIn API Terms Of Use", a terms checkbox that LinkedIn
+**already ticks**, buttons Cancel / Request access. The guide ticks the box only if it is not ticked, then clicks the pop-up's own "Request access" (the cards behind it
+have buttons with the same text, so the pop-up is searched on its own). Assumed: Sign In with LinkedIn shows the same pop-up.
