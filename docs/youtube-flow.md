@@ -34,6 +34,9 @@ Start: `https://console.cloud.google.com/` (signed out goes to `accounts.google.
 
 ## Things that bite
 
+- First-time wizard (owner's fresh-profile test, 2026-12-09): `Next` is **not** greyed out while the support email or the contact email is empty, so the guide must not use "Next is enabled" as proof. It checks that an email address is on show (chosen drop-down value, or a chip in the contact box). The support email is a custom drop-down (`cfc-select`) the user must choose from.
+- Authorized domains take the main domain only (`nanybot.com`), not a subdomain. The redirect address under the OAuth client keeps the full subdomain (`social.nanybot.com/...`).
+
 - The project name is found in the tab title (`Page – Product – PROJECT – Google Cloud console`); the project picker in the page header is not reachable.
 - Page text is real DOM here (unlike Facebook's `div[role=button]` soup), but the drop-down is a custom `cfc-select`; its options are matched by text, taking the innermost element.
 - Reading the secret: the guide matches `GOCSPX-…` and a `….apps.googleusercontent.com` ID anywhere on the page (including inside boxes), then looks for the ID near the secret. If it cannot read them, the panel shows paste boxes (and asks for the ID too when that is also unreadable).

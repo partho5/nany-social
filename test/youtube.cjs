@@ -24,9 +24,9 @@ const pages = {
     const s = document.getElementById('s')
     const next = (off, to) => '<button id="x" aria-disabled="' + off + '" onclick="if (this.getAttribute(\\'aria-disabled\\') !== \\'true\\') ' + to + '()">Next</button>'
     const on = () => document.getElementById('x').setAttribute('aria-disabled', 'false')
-    window.s1 = () => s.innerHTML = '<label for="a">App name</label><input id="a"><cfc-select id="sel" onclick="on()" style="display:block">User support email</cfc-select>' + next(true, 's2')
+    window.s1 = () => s.innerHTML = '<label for="a">App name</label><input id="a"><cfc-select id="sel" onclick="this.textContent = \\'someone@example.com\\'" style="display:block">User support email</cfc-select>' + next(false, 's2')
     window.s2 = () => s.innerHTML = '<input type="radio" id="e" onclick="on()"><label for="e">External</label>' + next(true, 's3')
-    window.s3 = () => s.innerHTML = '<label for="c">Email addresses</label><input id="c" onkeydown="if (event.key === \\'Enter\\') on()">' + next(true, 's4')
+    window.s3 = () => s.innerHTML = '<span id="chips"></span><label for="c">Email addresses</label><input id="c" onkeydown="if (event.key === \\'Enter\\') chips.textContent = this.value">' + next(false, 's4')
     window.s4 = () => s.innerHTML = '<input type="checkbox" id="g"><label for="g">I agree to the Google API Services: User Data Policy</label><button onclick="sessionStorage.agreed = document.getElementById(\\'g\\').checked ? 1 : 0; location.href = \\'/auth/overview?project=p1&done=1\\'">Create</button>'
     s1()
   </script>`,
@@ -98,8 +98,13 @@ const pages = {
   check(visits.some((u) => u.includes('home/dashboard?project=p1')), 'switched to the new project')
   check(page.url().includes('overview/create'), 'API enabled, wizard reached', page.url())
   check((await page.locator('#a').inputValue()) === 'Nany Social', 'app name typed')
+  await expect('asks for the support email before Next', 'choose your email address')
+  await page.waitForTimeout(3500)
+  check((await page.locator('#a').count()) === 1, 'Next is not clicked while the support email is empty')
   await page.locator('#sel').click()
   await expect('after the email is chosen, guide goes on and asks for the contact email', 'Your contact email')
+  await page.waitForTimeout(3500)
+  check((await page.locator('#c').count()) === 1, 'Next is not clicked while the contact email is empty')
   check(await page.locator('#e').count() === 0, 'External was chosen on the way')
   await page.locator('#c').fill('someone@example.com')
   await page.locator('#c').press('Enter')

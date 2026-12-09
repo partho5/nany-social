@@ -9,7 +9,13 @@ export const config = {
 
 export const callbackUrl = (platformId: string) => `${config.callbackBase}/${platformId}`
 export const homeUrl = () => new URL(config.privacyUrl).origin
-export const siteDomain = () => new URL(config.privacyUrl).hostname.replace(/^www\./, '')
+/** The main domain (Google's "authorized domains" take it without subdomains), e.g. nanybot.com. */
+export function siteDomain() {
+  const labels = new URL(config.privacyUrl).hostname.split('.')
+  // Two-part endings such as co.uk keep three labels.
+  const long = labels.length > 2 && labels.at(-1)!.length === 2 && ['co', 'com', 'org', 'net', 'gov', 'ac'].includes(labels.at(-2)!)
+  return labels.slice(long ? -3 : -2).join('.')
+}
 
 /** The suggested name, dropping trailing words that exceed the platform's limit. */
 export function suggestedAppName(maxLength: number) {

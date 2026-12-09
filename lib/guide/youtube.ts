@@ -79,6 +79,9 @@ const textOf = (root: Element) =>
     .map((el) => (el as HTMLInputElement).value)
     .join(' ')}`
 
+/** True when an email address is on show in this element (a chosen drop-down value or a typed-in chip). */
+const hasEmail = (el: Element) => /[^\s@]+@[^\s@]+\.[^\s@]+/.test((el as HTMLElement).innerText ?? '')
+
 /** Walks up from an element until its container also holds a Client ID. */
 const idNear = (from: Element) => nearby(from, (root) => textOf(root).match(CLIENT_ID)?.[0], 10)
 
@@ -187,14 +190,16 @@ function overviewStep(id: string): Step {
 
   const contact = field('Email addresses')
   if (contact) {
-    if (ready) return click('contact-next', SCREEN, 'Continue', 'Click Next.', next, { autoRule: nextRule() })
+    // "Next" is not grey when the box is empty, so only an address on show counts as done.
+    const entered = nearby(contact, (root) => (hasEmail(root) ? true : undefined), 4)
+    if (entered && ready) return click('contact-next', SCREEN, 'Continue', 'Click Next.', next, { autoRule: nextRule() })
     return {
       id: 'contact',
       part: SCREEN,
       kind: 'type',
       title: 'Your contact email',
-      instruction: 'Type your email address in the highlighted box and press Enter.',
-      note: 'Google writes to this address if there is a problem with your app.',
+      instruction: 'Type your email address in the highlighted box, then press Enter.',
+      note: 'Google writes to this address if there is a problem with your app. Then click Next.',
       target: contact
     }
   }
@@ -222,17 +227,20 @@ function overviewStep(id: string): Step {
         autoFill: config.appName
       }
     }
-    if (ready) return click('name-next', SCREEN, 'Continue', 'Click Next.', next, { autoRule: nextRule() })
-    const email = all('cfc-select').find((el) => !norm(el.innerText).includes('application type'))
-    return {
-      id: 'support-email',
-      part: SCREEN,
-      kind: 'click',
-      title: 'Your support email',
-      instruction: 'Click the box "User support email" and choose your email address.',
-      note: 'Then click Next.',
-      target: email
+    const select = all('cfc-select')[0]
+    // "Next" is not grey without it, so the guide must ask for the support email first.
+    if (select && !hasEmail(select)) {
+      return {
+        id: 'support-email',
+        part: SCREEN,
+        kind: 'click',
+        title: 'Your support email',
+        instruction: 'Click the box "User support email" and choose your email address.',
+        note: 'People can write to this address with questions. Then click Next.',
+        target: select
+      }
     }
+    return click('name-next', SCREEN, 'Continue', 'Click Next.', next, { autoRule: ready ? nextRule() : undefined })
   }
 
   // Already set up (or a screen this guide does not know): go on to the details.
