@@ -1,13 +1,13 @@
 // Facebook steps. Selectors are hard-coded on purpose until the flow is
 // confirmed to work; see docs/facebook-flow.md for what was observed.
-import { callbackUrl, config, suggestedAppName } from '@/lib/config'
+import { callbackUrl, config } from '@/lib/config'
 import { button, enabled, field, labelled, labelledStart, nearby, norm, pageHas, textElement, unambiguous } from './dom'
 import { click, nextRule, waiting, wizard } from './helpers'
+import { appUrl, ORIGIN, passwordStep, startStep, type MetaFlow } from './meta'
 import type { PageContext, PlatformGuide, Step } from './types'
 
 const CALLBACK_URL = callbackUrl('facebook')
 const PRIVACY_URL = config.privacyUrl
-const ORIGIN = 'https://developers.facebook.com'
 // Listed in the page's own order, so the highlight only moves downwards.
 const PERMISSIONS = [
   'business_management',
@@ -23,84 +23,10 @@ const ALLOW = 2
 const CONNECT = 3
 const KEYS = 4
 
-const NAME_LIMIT = 30
-
-const appUrl = (id: string, path: string) => `${ORIGIN}/apps/${id}/${path}`
+const FLOW: MetaFlow = { part: CREATE, useCase: { card: 'Manage everything on your Page', filter: 'Content management' } }
 
 // Steps with nothing to decide. Login, passwords, the app name and copying keys
 // are left to the user; accepting Meta's terms needs their tick in the panel.
-
-function passwordStep(): Step | undefined {
-  const input = [...document.querySelectorAll<HTMLInputElement>('input[type="password"]')].find(
-    (el) => el.getBoundingClientRect().width > 0
-  )
-  if (!input && !pageHas('Please re-enter your password')) return undefined
-  return {
-    id: 'password',
-    part: CREATE,
-    kind: 'manual',
-    title: 'Your turn: enter your password',
-    instruction: 'Type your Facebook password yourself, then press the button to continue.',
-    note: 'This guide never reads or types your password. It carries on by itself afterwards.',
-    target: input
-  }
-}
-
-function creationStep(): Step {
-  const next = button('Next')
-  const name = field('App name')
-  if (name) {
-    if (!name.value.trim()) {
-      return {
-        id: 'app-name',
-        part: CREATE,
-        kind: 'type',
-        title: 'Name your app',
-        instruction: 'Type a name for your app in the highlighted box.',
-        note: `For example: ${suggestedAppName(NAME_LIMIT)}. Up to ${NAME_LIMIT} characters, without words like "Facebook" or "FB".`,
-        target: name,
-        field: name,
-        autoFill: suggestedAppName(NAME_LIMIT)
-      }
-    }
-    return click('details-next', CREATE, 'Continue', 'Your app name is filled in, and you can change it. Check the email, then click Next.', next, {
-      note: 'If Next stays grey, delete the name and type it yourself.'
-    })
-  }
-
-  if (pageHas('Add use cases')) {
-    if (next && enabled(next)) {
-      return click('use-case-next', CREATE, 'Continue', 'Click Next.', next, {
-        note: 'Only "Manage everything on your Page" should be ticked.',
-        autoRule: nextRule('use-case')
-      })
-    }
-    const card = labelled('[role="button"]', 'Manage everything on your Page')
-    if (card) return click('use-case', CREATE, 'Choose what the app does', 'Click "Manage everything on your Page".', card, { autoRule: wizard() })
-    const filter = labelledStart('input[type="radio"]', 'Content management')
-    return click('use-case-filter', CREATE, 'Choose what the app does', 'Click "Content management".', filter, { autoRule: wizard() })
-  }
-
-  if (pageHas('Which business portfolio')) {
-    if (next && enabled(next)) {
-      return click('business-next', CREATE, 'Continue', 'Click Next.', next, { autoRule: nextRule('business') })
-    }
-    const skip = labelled('input[type="radio"]', "I don't want to connect a business portfolio yet.")
-    return click('business', CREATE, 'Business portfolio', 'Choose "I don\'t want to connect a business portfolio yet".', skip, { autoRule: wizard() })
-  }
-
-  if (pageHas('Publishing requirements')) {
-    return click('requirements', CREATE, 'Continue', 'Click Next.', next, { autoRule: nextRule() })
-  }
-
-  if (pageHas('By proceeding')) {
-    return click('create', CREATE, 'Create your app', 'Check the details, then click "Create app".', button('Create app'), {
-      note: 'There is no separate accept button: clicking "Create app" accepts the Meta Platform Terms and Developer Policies.',
-      autoRule: unambiguous('Create app') ? { repeatable: true, delay: 3000, needsTerms: true } : undefined
-    })
-  }
-  return waiting(CREATE)
-}
 
 function permissionStep(id: string): Step {
   const done = button('Take tour') && button('Done')
@@ -247,47 +173,14 @@ function keysStep(id: string, page: PageContext): Step {
 }
 
 function resolve(page: PageContext): Step {
-  const password = passwordStep()
+  const password = passwordStep(CREATE)
   if (password) return password
 
   const path = page.url.pathname.replace(/\/+$/, '')
+  const start = startStep(path, FLOW)
+  if (start) return start
 
-  if (path === '/apps') {
-    const create = button('Create App')
-    if (!create) return waiting(CREATE)
-    return click('start', CREATE, 'Start a new app', 'Click "Create App".', create, {
-      note: 'Already made your app? Click it in the list instead.',
-      // Someone with an app already may prefer it, so allow time to stop.
-      autoRule: unambiguous('Create App') ? { delay: 3000 } : undefined
-    })
-  }
-  if (path.startsWith('/apps/creation')) return creationStep()
-
-  const [, id, rest = ''] = path.match(/^\/apps\/(\d+)(\/.*)?$/) ?? []
-  if (!id) {
-    const myApps = button('My Apps')
-    if (myApps) {
-      return click('my-apps', CREATE, 'Open your apps', 'Click "My Apps".', myApps, {
-        autoRule: unambiguous('My Apps') ? {} : undefined
-      })
-    }
-    const login = button('Login')
-    if (login) {
-      return click('login', CREATE, 'Your turn: log in', 'Click "Login" and sign in yourself.', login, {
-        kind: 'manual',
-        note: 'The guide carries on by itself once you are in.'
-      })
-    }
-    // Narrow windows can tuck the link away, so offer the way in from the panel.
-    return {
-      id: 'elsewhere',
-      part: CREATE,
-      kind: 'info',
-      title: 'Go to your apps',
-      instruction: 'Open the "My Apps" page to continue.',
-      links: [{ label: 'Open My Apps', url: `${ORIGIN}/apps/` }]
-    }
-  }
+  const [, id = '', rest = ''] = path.match(/^\/apps\/(\d+)(\/.*)?$/) ?? []
 
   const permissionsUrl = appUrl(id, 'use_cases/customize/?use_case_enum=PAGES_API')
 
