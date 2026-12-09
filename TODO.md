@@ -152,3 +152,13 @@ Tasks:
 - [x] Replica test `test/instagram.cjs`
 - [x] Update README, AGENTS.md, lessons-learned; commit
 - [ ] Owner runs it in a fresh profile
+
+## Phase 19: Instagram through the Facebook app (owner's decision 2026-12-09, "Option 1")
+Postiz's "Instagram" (Facebook Business) connection uses the same Meta app keys as Facebook. So Instagram needs no guide of its own.
+The standalone guide (`lib/guide/instagram.ts`, `docs/instagram-flow.md`, `test/instagram.cjs`) stays in the code base, unused.
+- [ ] Instagram in the picker is derived: green tick ("Keys saved") as soon as Facebook's keys are saved
+- [ ] Instagram first, Facebook not done: a card "Connect Facebook first; that connects Instagram too", with a glowing button to Facebook, and the reminder that the Instagram account must be linked to the Facebook Page
+- [ ] Instagram when Facebook is done: green tick screen with the same two keys and the same reminder
+- [ ] Facebook guide also adds the Instagram redirect address (`callbackUrl('instagram')`) next to the Facebook one, and the Instagram permissions if the permissions page offers them (check read-only first)
+- [ ] Keep the standalone code compiling; take its test out of `pnpm test`; note it in README/AGENTS/lessons
+- [ ] Replica tests, rebuild, commit
