@@ -162,3 +162,9 @@ The standalone guide (`lib/guide/instagram.ts`, `docs/instagram-flow.md`, `test/
 - [x] Facebook guide also adds the Instagram redirect address (`callbackUrl('instagram')`) next to the Facebook one, (the Instagram permissions are NOT on the Pages permissions page: open question, see AGENTS.md)
 - [x] Keep the standalone code compiling; take its test out of `pnpm test`; note it in README/AGENTS/lessons
 - [x] Replica tests, rebuild, commit
+
+## Phase 20: Facebook's final screen says Instagram is connected too (owner's request, 2026-12-09)
+Nothing about Instagram while Facebook is being set up (beyond the second address the guide must add). When Facebook is done, its final screen says Instagram is connected too, provided the Instagram account is linked to the Facebook Page.
+- [x] `PlatformView` takes `alsoConnects` (platforms whose `via` is this guide); shows a card on the final screen
+- [x] Test in `test/via.cjs`: Facebook's final screen shows it; the guide screens do not
+- [x] Rebuild, tests, commit

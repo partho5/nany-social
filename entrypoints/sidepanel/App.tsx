@@ -60,6 +60,7 @@ function App() {
               key={platform.name}
               guide={platform.guide}
               active={current === platform}
+              alsoConnects={platforms.filter((p) => p.via === platform.guide).map((p) => p.name)}
               onDeleted={() => forget(platform.name)}
             />
           )
