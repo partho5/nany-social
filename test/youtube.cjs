@@ -132,6 +132,7 @@ const pages = {
   // Leave the page showing the old keys first, or the guide would read them again.
   await page.goto('https://console.cloud.google.com/welcome')
   await panel.getByRole('button', { name: 'Delete from this computer' }).click()
+  await panel.getByRole('button', { name: 'Yes, delete' }).click()
   await panel.getByRole('button', { name: 'YouTube' }).click()
   await page.goto('https://console.cloud.google.com/auth/clients?project=p1&odd=1')
   await expect('secret unreadable: asks to copy it', 'Copy the Client secret from the pop-up')

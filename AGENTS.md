@@ -137,4 +137,5 @@ real site works.
 - In tests, the first load of a tab opened by the extension bypasses Playwright's routing.
 - Google Cloud: the project name is read from the tab title; clients' pages show real secrets, so never open them while recording a flow.
 - Use `corepack pnpm`.
+- Anything that deletes the user's data asks first (`Delete from this computer` shows "Yes, delete" / "Keep them").
 - Never type a password, and never write secrets, account IDs or personal details into the repository.

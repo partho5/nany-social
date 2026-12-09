@@ -162,6 +162,12 @@ const pages = {
   await panel.reload()
   await panel.getByRole('button', { name: 'Facebook' }).click()
   await panel.getByRole('button', { name: 'Delete from this computer' }).click()
+  await expect('delete asks first', 'Delete your Facebook keys from this computer?')
+  check((await stored()) !== undefined, 'nothing deleted before the user confirms')
+  await panel.getByRole('button', { name: 'Keep them' }).click()
+  check((await stored()) !== undefined && (await panel.getByRole('button', { name: 'Delete from this computer' }).count()) === 1, '"Keep them" keeps the keys')
+  await panel.getByRole('button', { name: 'Delete from this computer' }).click()
+  await panel.getByRole('button', { name: 'Yes, delete' }).click()
   await expect('delete returns to the list', 'Where do you want to start?')
   check((await stored()) === undefined && !(await panel.innerText('body')).includes('Keys saved'), 'keys deleted')
 

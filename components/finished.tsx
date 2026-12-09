@@ -21,6 +21,7 @@ export function Finished({
   onDelete: () => void
 }) {
   const [copied, setCopied] = useState<string[]>([])
+  const [confirming, setConfirming] = useState(false)
   const next = [labels.id, labels.secret].find((label) => !copied.includes(label))
   const row = (label: string, value: string) => (
     <CopyRow
@@ -54,9 +55,28 @@ export function Finished({
         <Button variant="outline" onClick={onAgain}>
           Set up again
         </Button>
-        <Button variant="ghost" onClick={onDelete}>
-          Delete from this computer
-        </Button>
+        {confirming ? (
+          <Card className="ring-2 ring-destructive">
+            <CardContent className="space-y-3">
+              <p className="font-semibold">Delete your {platform} keys from this computer?</p>
+              <p className="text-muted-foreground">
+                Make sure you have copied both values first. To get them again, you must set up {platform} again.
+              </p>
+              <div className="flex gap-2">
+                <Button variant="destructive" className="flex-1" onClick={onDelete}>
+                  Yes, delete
+                </Button>
+                <Button variant="outline" className="flex-1" onClick={() => setConfirming(false)}>
+                  Keep them
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ) : (
+          <Button variant="ghost" onClick={() => setConfirming(true)}>
+            Delete from this computer
+          </Button>
+        )}
       </div>
     </main>
   )

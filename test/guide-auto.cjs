@@ -97,6 +97,7 @@ const pages = {
   await fb.getByText('Show', { exact: true }).click()
   await expect('user clicks Show: final screen', 'Facebook is done')
   await panel.getByRole('button', { name: 'Delete from this computer' }).click()
+  await panel.getByRole('button', { name: 'Yes, delete' }).click()
   // Stop: a fresh panel on the app list must leave Create App alone.
   await fb.goto('https://developers.facebook.com/apps/')
   await panel.reload()
