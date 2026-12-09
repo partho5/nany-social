@@ -82,7 +82,7 @@ const pages = {
   await fb.waitForURL('**/apps/1/**', { timeout: 20000 })
   check(true, 'terms ticked: guide clicks Create app')
   const started = Date.now()
-  await expect('guide adds permissions; hands over to the user when a click has no effect', 'Your turn: please do this one yourself.')
+  await expect('guide adds permissions; hands over to the user when a click has no effect', 'The extension tried this step, but the page did not react. Please do it yourself.')
   check((await fb.evaluate(() => window.tries)) === 1, 'no repeated automatic clicking')
   await fb.getByText('Add', { exact: true }).click()
   await expect('callback and privacy done by guide, stops at keys', 'Copy your App ID below')
