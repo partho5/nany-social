@@ -59,7 +59,7 @@ function useScreen(guide: PlatformGuide, progress: Progress, active: boolean) {
       const next = await readScreen(guide, latest.current).catch((): Screen => ({ kind: 'loading' }))
       if (stopped) return
       setScreen(next)
-      const found = next.kind === 'step' ? next.step.keys : undefined
+      const found = next.kind === 'step' && next.step.keys?.appId ? next.step.keys : undefined
       if (found) setKeys((old) => (old?.appId === found.appId ? { ...old, ...found } : found))
       timer = setTimeout(poll, 500)
     }
@@ -74,8 +74,21 @@ function useScreen(guide: PlatformGuide, progress: Progress, active: boolean) {
 }
 
 /** For a Secret the guide could not read: the user pastes it here. */
-function PasteSecret({ appId, spot, onSecret }: { appId: string; spot: boolean; onSecret: (secret: string) => void }) {
+function PasteSecret({
+  labels,
+  appId,
+  spot,
+  onSecret
+}: {
+  labels: PlatformGuide['keyLabels']
+  appId: string
+  spot: boolean
+  onSecret: (appId: string, secret: string) => void
+}) {
   const [text, setText] = useState('')
+  const [idText, setIdText] = useState('')
+  // The guide could not read the ID either, so ask for it too.
+  const needId = !appId
   const [wrong, setWrong] = useState(false)
   return (
     <form
@@ -83,17 +96,21 @@ function PasteSecret({ appId, spot, onSecret }: { appId: string; spot: boolean; 
       onSubmit={(event) => {
         event.preventDefault()
         const secret = text.trim()
-        // The App ID may still be on the clipboard from the step before.
-        const ok = secret.length >= 20 && secret !== appId && !/[\s•]/.test(secret)
+        const id = needId ? idText.trim() : appId
+        // The ID may still be on the clipboard from the step before.
+        const ok = secret.length >= 20 && secret !== id && !/[\s•]/.test(secret) && (!needId || id.length >= 10)
         setWrong(!ok)
-        if (ok) onSecret(secret)
+        if (ok) onSecret(id, secret)
       }}
     >
+      {needId && (
+        <Input aria-label={labels.id} placeholder={labels.id} value={idText} onChange={(e) => setIdText(e.target.value)} />
+      )}
       <Spotlight on={spot} tag="Your turn: paste here">
-        <Input aria-label="App Secret" placeholder="App Secret" value={text} onChange={(e) => setText(e.target.value)} />
+        <Input aria-label={labels.secret} placeholder={labels.secret} value={text} onChange={(e) => setText(e.target.value)} />
       </Spotlight>
-      {wrong && <p className="font-semibold text-[#ff1493]">That is not the App Secret. Copy it from the page.</p>}
-      <Button type="submit" className="w-full" disabled={!text.trim()}>
+      {wrong && <p className="font-semibold text-[#ff1493]">That is not the {labels.secret}. Copy it from the page.</p>}
+      <Button type="submit" className="w-full" disabled={!text.trim() || (needId && !idText.trim())}>
         Save
       </Button>
     </form>
@@ -137,7 +154,7 @@ function StepCard({
   failed: boolean
   onStop?: () => void
   onCopied: (key: string) => void
-  onSecret: (secret: string) => void
+  onSecret: (appId: string, secret: string) => void
 }) {
   return (
     <>
@@ -177,7 +194,7 @@ function StepCard({
           )}
 
           {step.askSecret && step.keys && (
-            <PasteSecret appId={step.keys.appId} spot={step.askSecret.spot} onSecret={onSecret} />
+            <PasteSecret labels={guide.keyLabels} appId={step.keys.appId} spot={step.askSecret.spot} onSecret={onSecret} />
           )}
 
           {step.note && <p className="text-muted-foreground">{step.note}</p>}
@@ -271,7 +288,7 @@ export function GuideView({
             </p>
           </div>
         )}
-        {screen.kind === 'step' && <StepCard key={screen.step.id} guide={guide} step={screen.step} next={next} acting={acting} failed={failed} onStop={stop} onCopied={markCopied} onSecret={(secret) => appId && onKeys({ appId: screen.step.keys?.appId ?? appId, secret })} />}
+        {screen.kind === 'step' && <StepCard key={screen.step.id} guide={guide} step={screen.step} next={next} acting={acting} failed={failed} onStop={stop} onCopied={markCopied} onSecret={(id, secret) => onKeys({ appId: id, secret })} />}
         {screen.kind === 'away' && (
           <Message
             title={`Let's get your ${guide.name} keys`}
@@ -300,12 +317,12 @@ export function GuideView({
             </CardHeader>
             <CardContent className="space-y-3">
               <CopyRow
-                label="App ID"
+                label={guide.keyLabels.id}
                 value={keys.appId}
                 spot={next === `${keys.appId}:appId`}
                 onCopied={() => markCopied(`${keys.appId}:appId`)}
               />
-              <p className="text-muted-foreground">App Secret: not revealed yet.</p>
+              <p className="text-muted-foreground">{guide.keyLabels.secret}: not revealed yet.</p>
             </CardContent>
           </Card>
         )}

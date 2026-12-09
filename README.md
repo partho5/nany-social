@@ -5,18 +5,21 @@ auto-publish to social platforms. A side panel gives one instruction at a time, 
 lights up on the platform's own page, and the extension does the steps that involve no decision.
 
 **Status:** Facebook works end to end on test pages and is being tried on the real site.
-Instagram, YouTube, LinkedIn, X and TikTok are listed as "Coming soon".
+YouTube (Google Cloud Client ID and Secret) works on test pages and is waiting for a first real-site run.
+Instagram, LinkedIn, X and TikTok are listed as "Coming soon".
 
 ## What a user does
 
-1. Click the Nany Social icon and choose **Facebook**.
+1. Click the Nany Social icon and choose **Facebook** or **YouTube**.
 2. Follow the panel. **Blue "Clicking…"** means the extension is acting.
    **Pink "Your turn: click here"** means you are.
 3. Copy the App ID, then click **Show** next to the App secret.
-4. A green tick shows the **App ID** and **App Secret**, each with a Copy button. Copy them into Nany Social.
+4. A green tick shows the two values (**App ID** and **App Secret**; for YouTube **Client ID** and **Client Secret**), each with a Copy button. Copy them into Nany Social.
+
+On YouTube, Google shows the Client Secret only once, in the pop-up after "Create"; keep the panel open and the extension reads it there.
 
 The user always handles login, passwords, checking the app name, "Show", and copying the keys.
-The app is created automatically only after they tick that they accept Meta's terms.
+The app is created automatically only after they tick that they accept the platform's terms.
 
 ## Privacy
 
@@ -27,7 +30,8 @@ The app is created automatically only after they tick that they accept Meta's te
   profile can decode it.
 - Expired keys are removed the next time the extension runs.
 - The extension never reads or types passwords.
-- It runs only on `developers.facebook.com`; `www.facebook.com` access is used to notice the login page.
+- It runs only on `developers.facebook.com` and `console.cloud.google.com`; `www.facebook.com` and
+  `accounts.google.com` access is used to notice the login pages.
 
 ## Install from source
 
@@ -40,7 +44,7 @@ corepack pnpm build        # output in .output/chrome-mv3
 
 Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select
 `.output/chrome-mv3` (a hidden folder; press Ctrl+H in the file chooser on Linux).
-After a rebuild, reload the extension, refresh the Facebook tab and reopen the side panel.
+After a rebuild, reload the extension, refresh the platform's tab and reopen the side panel.
 
 ## Development
 

@@ -1,11 +1,12 @@
 // Facebook steps. Selectors are hard-coded on purpose until the flow is
 // confirmed to work; see docs/facebook-flow.md for what was observed.
-import { config, suggestedAppName } from '@/lib/config'
+import { callbackUrl, config, suggestedAppName } from '@/lib/config'
 import { button, enabled, field, labelled, labelledStart, nearby, norm, pageHas, textElement, unambiguous } from './dom'
+import { click, nextRule, waiting, wizard } from './helpers'
 import type { PageContext, PlatformGuide, Step } from './types'
 
-const CALLBACK_URL = 'https://social.nanybot.com/integrations/social/facebook'
-const PRIVACY_URL = 'https://nanybot.com/privacy'
+const CALLBACK_URL = callbackUrl('facebook')
+const PRIVACY_URL = config.privacyUrl
 const ORIGIN = 'https://developers.facebook.com'
 // Listed in the page's own order, so the highlight only moves downwards.
 const PERMISSIONS = [
@@ -28,27 +29,6 @@ const appUrl = (id: string, path: string) => `${ORIGIN}/apps/${id}/${path}`
 
 // Steps with nothing to decide. Login, passwords, the app name and copying keys
 // are left to the user; accepting Meta's terms needs their tick in the panel.
-const wizard = (after?: string) => ({ repeatable: true, after })
-const nextRule = (after?: string) => (unambiguous('Next') ? wizard(after) : undefined)
-
-const click = (id: string, part: number, title: string, instruction: string, target?: HTMLElement, more?: Partial<Step>): Step => ({
-  id,
-  part,
-  title,
-  instruction,
-  target,
-  kind: 'click',
-  ...more
-})
-
-const waiting = (part: number): Step => ({
-  id: 'waiting',
-  part,
-  kind: 'info',
-  title: 'Waiting for the page',
-  instruction: 'The page is still loading.',
-  note: 'If this stays for long, reload the page.'
-})
 
 function passwordStep(): Step | undefined {
   const input = [...document.querySelectorAll<HTMLInputElement>('input[type="password"]')].find(
@@ -333,6 +313,7 @@ export const facebook: PlatformGuide = {
   name: 'Facebook',
   startUrl: `${ORIGIN}/`,
   isLoginPage: (url) => url.hostname === 'www.facebook.com' && url.pathname.startsWith('/login'),
+  keyLabels: { id: 'App ID', secret: 'App Secret' },
   parts: ['Create the app', 'Allow posting', `Connect to ${config.appName}`, 'Get your keys'],
   terms: {
     label: "I accept Meta's terms, create the app for me",

@@ -25,6 +25,7 @@ export function PlatformView({
     return (
       <Finished
         platform={guide.name}
+        labels={guide.keyLabels}
         keys={saved}
         onAgain={() => {
           // Leave the page showing the old keys, so they are not read again.

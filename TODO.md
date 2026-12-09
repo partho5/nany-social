@@ -107,3 +107,24 @@ Decisions: on by default with a "Click for me" switch; the user keeps login, pas
 
 ## Phase 14: circular platform icons
 - [x] Make the platform icons on the first screen circles; rebuild, check, commit
+
+## Phase 15: YouTube guide (confirmed 2026-12-09)
+Decisions:
+- End result: Google OAuth **Client ID** and **Client Secret** (labels differ per platform).
+- Callback URL to enter in Google: `https://social.nanybot.com/integrations/social/youtube`
+- Callback URLs live in `lib/config.ts` (one base + the platform id), since each deployment has its own; the privacy policy URL is shared. Facebook moves to the same config.
+- Same philosophy as Facebook: auto where nothing to decide; login, password, terms stay the user's.
+- Sign-in screen (Google "Branding") has many fields: one highlighted step per field saying what to type or skip (logo skipped; privacy link filled by the guide; emails are the user's).
+- Audience: if the user's own Google account is not yet an allowed test user, the guide adds it (user types the email; guide highlights "Add users").
+- Google shows the client secret only once, in the pop-up after "Create": the guide reads it there (pattern match), with a paste-box fallback.
+
+Tasks:
+- [x] Walk the real Google Cloud flow (read-only until the owner agrees to creating things) and record it in `docs/youtube-flow.md`
+- [x] Config: `callbackUrl(platformId)` and `privacyUrl`; use them in Facebook
+- [x] Make shared parts platform-neutral: key labels (App ID/Secret vs Client ID/Secret), generic content script
+- [x] `lib/guide/youtube.ts`: project, enable API, sign-in screen (each Branding field), test user, client with callback URL, keys
+- [x] `entrypoints/youtube.content.ts` (shared main), hosts in `wxt.config.ts`, `guide` in `lib/platforms.ts`
+- [x] Test on replica pages in headless Chromium (`test/`)
+- [x] Check element finding on the live Google Cloud pages (read-only; configured account, so the first-time wizard and Testing state could not be seen)
+- [ ] Owner tests in a fresh browser profile (new project, first-time sign-in screen wizard, Testing → publish, secret pop-up)
+- [ ] Update README and AGENTS.md; rebuild; commit (no push)

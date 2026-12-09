@@ -14,6 +14,7 @@ export interface StepView {
   fill?: { label: string; value: string; pressEnter?: boolean }
   /** Shortcuts the side panel offers as buttons. */
   links?: { label: string; url: string }[]
+  /** An empty `appId` means the guide could not read it either, so the user pastes both. */
   keys?: { appId: string; secret?: string }
   /** Offer a paste box for a Secret the guide cannot read; `spot` highlights it. */
   askSecret?: { spot: boolean }
@@ -66,6 +67,8 @@ export interface PlatformGuide {
   /** A sign-in page outside the guide's own site. */
   isLoginPage: (url: URL) => boolean
   parts: string[]
+  /** What this platform calls the two values the user ends up with. */
+  keyLabels: { id: string; secret: string }
   /** Terms that a step accepts, shown with a tick box before the guide may do it. */
   terms: { label: string; links: { label: string; url: string }[] }
   resolve: (page: PageContext) => Step

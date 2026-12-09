@@ -49,6 +49,11 @@ The rules that follow from this, all set or approved by the owner:
 | Finish | Animated SVG tick, both values with Copy, "Keys saved" on the first screen, "Set up again", "Delete from this computer" |
 | Click for me | Does steps with no decision, on by default; terms tick box for "Create app"; Stop button on both "Create app" clicks |
 
+YouTube (added 2026-12-09, see `docs/youtube-flow.md`): `lib/guide/youtube.ts`. Journey: new project → YouTube Data API on →
+sign-in screen (first-time wizard, then Branding fields) → publish the app → OAuth client (Web application, callback URL) → the secret
+pop-up. Facebook and YouTube share `lib/guide/content.ts` (page side) and `lib/guide/helpers.ts` (step builders). Callback
+addresses are `callbackUrl(platformId)` in `lib/config.ts`; the privacy policy address is shared.
+
 Facebook journey: developer home → My Apps → Create App → name → use case → business →
 requirements → overview → password → dashboard → permissions → callback URL → privacy URL → keys.
 
@@ -64,7 +69,7 @@ The user does: login and password, check the app name and click Next, click "Sho
 | `lib/guide/dom.ts` | Find elements by visible text and labels; fill; press |
 | `lib/guide/highlight.ts` | The on-page highlight, in a closed shadow root |
 | `lib/guide/auto.ts` | Decides whether the extension or the user acts |
-| `entrypoints/facebook.content.ts` | Answers the panel, draws the highlight, performs actions |
+| `lib/guide/content.ts` | Page side for every platform: answers the panel, draws the highlight, performs actions. `entrypoints/<platform>.content.ts` only names the guide |
 | `components/guide-view.tsx` | Side panel guide: polling, auto actions, paste box |
 | `components/platform-view.tsx`, `components/finished.tsx` | Guide until keys are saved, then the final screen |
 | `lib/saved-keys.ts` | Saving, expiry and deletion of keys. New platforms get it by having a `guide.id` |
@@ -113,7 +118,10 @@ real site works.
 - [ ] Owner confirms the Facebook flow end to end.
 - [ ] Then move selectors into one file, so a Facebook layout change needs only that file edited.
       They are hard-coded on purpose until then.
-- [ ] Callback and privacy URLs are constants in `facebook.ts`; they could move to `lib/config.ts`.
+- [ ] Owner tests YouTube in a fresh browser profile. **Not confirmed on the real site**: the first-time sign-in screen wizard
+      (`overviewStep`), the Testing-state `Publish app` dialog, the layout of the secret pop-up (the guide matches `GOCSPX-…` and the
+      Client ID anywhere on the page), and clicks on Google's custom drop-down. The Branding page, client form and project page were seen.
+- [ ] Scopes (`Data Access`) are not set by the YouTube guide; decide whether it should.
 - [ ] Next platforms.
 - Firefox, Edge and Safari scripts come from the template and are untested.
 
@@ -126,5 +134,6 @@ real site works.
 - Code-made clicks are not "trusted" events. `chrome.debugger` could fake real ones but shows a warning
   banner, so it was rejected.
 - In tests, the first load of a tab opened by the extension bypasses Playwright's routing.
+- Google Cloud: the project name is read from the tab title; clients' pages show real secrets, so never open them while recording a flow.
 - Use `corepack pnpm`.
 - Never type a password, and never write secrets, account IDs or personal details into the repository.

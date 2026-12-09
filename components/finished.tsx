@@ -9,17 +9,19 @@ import { KEEP_DAYS, type Keys } from '@/lib/saved-keys'
 /** The last screen of every platform: the two values the user came for. */
 export function Finished({
   platform,
+  labels,
   keys,
   onAgain,
   onDelete
 }: {
   platform: string
+  labels: { id: string; secret: string }
   keys: Keys
   onAgain: () => void
   onDelete: () => void
 }) {
   const [copied, setCopied] = useState<string[]>([])
-  const next = ['App ID', 'App Secret'].find((label) => !copied.includes(label))
+  const next = [labels.id, labels.secret].find((label) => !copied.includes(label))
   const row = (label: string, value: string) => (
     <CopyRow
       label={label}
@@ -42,8 +44,8 @@ export function Finished({
 
       <Card>
         <CardContent className="space-y-4">
-          {row('App ID', keys.appId)}
-          {row('App Secret', keys.secret)}
+          {row(labels.id, keys.appId)}
+          {row(labels.secret, keys.secret)}
         </CardContent>
       </Card>
 

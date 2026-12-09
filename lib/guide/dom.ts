@@ -14,7 +14,7 @@ export function visible(el: Element) {
   return rect.width > 0 && rect.height > 0 && getComputedStyle(el).visibility !== 'hidden'
 }
 
-const all = (selector: string, root: ParentNode = document) =>
+export const all = (selector: string, root: ParentNode = document) =>
   [...root.querySelectorAll<HTMLElement>(selector)].filter(visible)
 
 export function labelsOf(el: Element): string[] {
@@ -27,7 +27,7 @@ export function labelsOf(el: Element): string[] {
     .filter(Boolean)
 }
 
-const buttons = (text: string, root?: ParentNode) =>
+export const buttons = (text: string, root?: ParentNode) =>
   all('button, [role="button"], a', root).filter((el) => norm(el.innerText) === norm(text))
 
 export const button = (text: string, root?: ParentNode) => buttons(text, root)[0]

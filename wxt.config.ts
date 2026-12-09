@@ -22,7 +22,12 @@ export default defineConfig({
         default_path: 'sidepanel.html',
       },
     }),
-    host_permissions: ['*://developers.facebook.com/*', '*://www.facebook.com/*'],
+    host_permissions: [
+      '*://developers.facebook.com/*',
+      '*://www.facebook.com/*',
+      '*://console.cloud.google.com/*',
+      '*://accounts.google.com/*'
+    ],
     action: {
       default_title: `Open ${config.appName}`,
     },
