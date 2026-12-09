@@ -126,5 +126,6 @@ Tasks:
 - [x] `entrypoints/youtube.content.ts` (shared main), hosts in `wxt.config.ts`, `guide` in `lib/platforms.ts`
 - [x] Test on replica pages in headless Chromium (`test/`)
 - [x] Check element finding on the live Google Cloud pages (read-only; configured account, so the first-time wizard and Testing state could not be seen)
+- [x] Fix: guide made a second project because Google keeps showing the old one after "Create"; it now remembers the new project ID and opens it. YouTube terms box ticked by default (owner)
 - [ ] Owner tests in a fresh browser profile (new project, first-time sign-in screen wizard, Testing → publish, secret pop-up)
 - [ ] Update README and AGENTS.md; rebuild; commit (no push)

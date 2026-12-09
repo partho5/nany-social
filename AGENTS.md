@@ -18,7 +18,8 @@ The rules that follow from this, all set or approved by the owner:
 5. **No promise of full automation.** Where the user must act (login, password), just say so plainly.
    The owner does not want discussion of these limits; discuss how much effort can be removed.
 6. **Agreements stay the user's.** The final "Create app" accepts Meta's terms, so it is automatic only
-   after the user ticks that they accept them.
+   after the user ticks that they accept them. YouTube is the owner's exception: its box is ticked by default
+   (`terms.acceptedByDefault`), still visible with links, and the user can untick it.
 7. **Plain words.** Instructions name what the user can see, never technical terms.
 8. **Same experience on every platform**: each step says what to do, what to highlight, what to type,
    and an optional extra note.

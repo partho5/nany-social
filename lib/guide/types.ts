@@ -70,7 +70,7 @@ export interface PlatformGuide {
   /** What this platform calls the two values the user ends up with. */
   keyLabels: { id: string; secret: string }
   /** Terms that a step accepts, shown with a tick box before the guide may do it. */
-  terms: { label: string; links: { label: string; url: string }[] }
+  terms: { label: string; links: { label: string; url: string }[]; acceptedByDefault?: boolean }
   resolve: (page: PageContext) => Step
 }
 

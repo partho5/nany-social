@@ -14,7 +14,9 @@ const go = (to) => `onclick="location.href='${to}'"`
 
 const pages = {
   '/welcome': () => '<p>Welcome</p>',
-  '/projectcreate': () => input('n', 'Project name', 'value="My Project 30022"') + btn('Create', go('/welcome?project=p1')),
+  '/projectcreate': () => '<p>Project ID: p1. It cannot be changed later.</p>' + input('n', 'Project name', 'value="My Project 30022"') + btn('Create', go('/home/dashboard?project=old')),
+  // Google keeps showing the previous project after Create.
+  '/home/dashboard': () => '<p>Dashboard</p>',
   '/apis/library/youtube.googleapis.com': () => '<h1>YouTube Data API v3</h1>' + btn('Enable', go('/apis/api/youtube.googleapis.com/metrics?project=p1')),
   '/apis/api/youtube.googleapis.com/metrics': () => '<h1>API Enabled</h1>',
   '/auth/overview': (q) => nav + (q.done ? '<p>Overview</p>' : btn('Get started', go('/auth/overview/create?project=p1'))),
@@ -54,7 +56,7 @@ const pages = {
     const path = url.pathname.replace(/\/$/, '') || '/welcome'
     const q = Object.fromEntries(url.searchParams)
     const body = (pages[path] || (() => 'x'))(q)
-    const full = `${path.split('/').pop()} – ${q.project ? NAME + ' – ' : ''}Google Cloud console`
+    const full = `${path.split('/').pop()} – ${q.project ? (q.project === 'old' ? 'Old project' : NAME) + ' – ' : ''}Google Cloud console`
     r.fulfill({ contentType: 'text/html; charset=utf-8', body: `<!doctype html><meta charset="utf-8"><title>${full}</title><body style="min-height:1200px">${body}` })
   })
   const sw = ctx.serviceWorkers()[0] || (await ctx.waitForEvent('serviceworker'))
@@ -78,7 +80,11 @@ const pages = {
     catch { check(false, name, (await panel.innerText('body')).replace(/\n+/g, ' | ') + ' @ ' + page.url()) }
   }
 
+  const visits = []
+  page.on('framenavigated', (f) => f === page.mainFrame() && visits.push(f.url()))
   await panel.getByRole('button', { name: 'YouTube' }).click()
+  check(await panel.getByLabel("I accept Google's terms, agree for me").isChecked(), 'terms box is ticked by default')
+  await panel.getByLabel("I accept Google's terms, agree for me").uncheck()
   await expect('no project yet: offers to create one, with Stop', 'Stop')
   await page.waitForURL('**/projectcreate**', { timeout: 20000 })
   await expect('project name page: guide asks the user to check and click Create', 'Check the name, then click "Create".')
@@ -88,6 +94,8 @@ const pages = {
   await page.getByText('Create', { exact: true }).click()
 
   await expect('guide turns YouTube on and starts the sign-in screen', 'User support email')
+  check(visits.filter((u) => u.includes('projectcreate')).length === 1, 'no second project created after Google shows the old project', visits.join(' '))
+  check(visits.some((u) => u.includes('home/dashboard?project=p1')), 'switched to the new project')
   check(page.url().includes('overview/create'), 'API enabled, wizard reached', page.url())
   check((await page.locator('#a').inputValue()) === 'Nany Social', 'app name typed')
   await page.locator('#sel').click()

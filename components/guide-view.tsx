@@ -236,7 +236,7 @@ export function GuideView({
   const [copied, setCopied] = useState<string[]>([])
   const [done, setDone] = useState<Done>({})
   const [clickForMe, setClickForMe] = useState(true)
-  const [accepted, setAccepted] = useState(false)
+  const [accepted, setAccepted] = useState(guide.terms.acceptedByDefault ?? false)
   const { screen, keys } = useScreen(guide, { copied, done, clickForMe, accepted }, active)
   const step = screen.kind === 'step' ? screen.step : undefined
   const acting = isActing(step?.auto, done, clickForMe, accepted)

@@ -17,11 +17,37 @@ const projectName = () => suggestedAppName(PROJECT_LIMIT)
 
 const at = (id: string, path: string) => `${ORIGIN}/${path}${path.includes('?') ? '&' : '?'}project=${id}`
 
+/**
+ * The project the guide just created. Google keeps showing the previous project after "Create",
+ * so without this the guide would take that for "no project yet" and create another one.
+ * Kept in the page's own storage for a day; it holds nothing secret.
+ */
+interface Made {
+  id: string
+  name: string
+  at: number
+}
+const MADE = 'nany-social:youtube-project'
+const DAY = 24 * 60 * 60 * 1000
+const STILL_CREATING = 90_000
+
+function recall(): Made | undefined {
+  try {
+    const made = JSON.parse(localStorage.getItem(MADE) ?? '') as Made
+    return Date.now() - made.at < DAY ? made : undefined
+  } catch {
+    return undefined
+  }
+}
+const remember = (made: Made) => localStorage.setItem(MADE, JSON.stringify(made))
+const forget = () => localStorage.removeItem(MADE)
+
 /** Google puts the project's name in the tab title, so this tells whether we are in the guide's project. */
-function inOurProject() {
+function inOurProject(made?: Made) {
   const title = document.title
-  const name = projectName()
-  return title.startsWith(`${name} – `) || title.includes(`– ${name} –`)
+  return [projectName(), made?.name, made?.id].some(
+    (name) => !!name && (title.startsWith(`${name} – `) || title.includes(`– ${name} –`))
+  )
 }
 
 const pageLoaded = () => /–.*Google Cloud/.test(document.title)
@@ -69,6 +95,7 @@ function createdStep(): Step | undefined {
   const keys = createdKeys()
   if (!keys) return undefined
   if (keys.secret && keys.appId) {
+    forget()
     return { id: 'done', part: KEYS, kind: 'info', title: 'All done', instruction: 'Saving your keys…', keys: { appId: keys.appId, secret: keys.secret } }
   }
   return {
@@ -89,6 +116,9 @@ function projectCreateStep(page: PageContext): Step {
   const name = field('Project name')
   if (!name) return waiting(PROJECT)
   const want = projectName()
+  // Google shows the project's ID under the name; it is how the new project is found again.
+  const projectId = document.body.innerText.match(/Project ID:\s*([a-z][a-z0-9-]*[a-z0-9])/i)?.[1]
+  if (projectId && name.value.trim()) remember({ id: projectId, name: name.value.trim(), at: Date.now() })
   // Google pre-fills "My Project 123". Replace it once; the user's own typing is kept.
   if (!page.unsaved('Project name') && name.value.trim() !== want) {
     return {
@@ -372,7 +402,29 @@ function resolve(page: PageContext): Step {
   if (path === '/projectcreate') return projectCreateStep(page)
 
   const id = page.url.searchParams.get('project')
-  if (!id || !inOurProject()) {
+  const made = recall()
+  if (!id || !inOurProject(made)) {
+    if (made && id !== made.id) {
+      return advance(
+        'open-project',
+        PROJECT,
+        'Open your new project',
+        'Google keeps you in your other project after creating one. Switching to the new one.',
+        'Open the new project',
+        at(made.id, 'home/dashboard')
+      )
+    }
+    if (made && Date.now() - made.at < STILL_CREATING) {
+      return {
+        id: 'project-creating',
+        part: PROJECT,
+        kind: 'info',
+        title: 'Google is creating your project',
+        instruction: 'This takes a few seconds.',
+        note: 'If this stays for long, reload the page.'
+      }
+    }
+    forget()
     const url = `${ORIGIN}/projectcreate`
     return {
       id: 'new-project',
@@ -406,6 +458,8 @@ export const youtube: PlatformGuide = {
   keyLabels: { id: 'Client ID', secret: 'Client Secret' },
   parts: ['Create the project', 'Turn on YouTube', 'Set up the sign-in screen', `Create your keys`],
   terms: {
+    // The owner's choice: people who connect YouTube accept these anyway, or they could not connect.
+    acceptedByDefault: true,
     label: "I accept Google's terms, agree for me",
     links: [
       { label: 'API Services User Data Policy', url: 'https://developers.google.com/terms/api-services-user-data-policy' },
