@@ -117,7 +117,7 @@ function PasteSecret({
   )
 }
 
-function Message({ title, text, action, onAction }: { title: string; text: string; action?: string; onAction?: () => void }) {
+function Message({ title, text, action, onAction, detail }: { title: string; text: string; action?: string; onAction?: () => void; detail?: string }) {
   return (
     <Card>
       <CardHeader>
@@ -132,6 +132,7 @@ function Message({ title, text, action, onAction }: { title: string; text: strin
             </Button>
           </Spotlight>
         )}
+        {detail && <p className="break-all text-center text-xs text-muted-foreground">{detail}</p>}
       </CardContent>
     </Card>
   )
@@ -205,6 +206,12 @@ function StepCard({
             </Button>
           )}
 
+          {step.skip && (
+            <Button variant="outline" className="w-full" onClick={() => void send({ type: 'guide:skip', guide: guide.id, key: step.skip!.key })}>
+              {step.skip.label}
+            </Button>
+          )}
+
           {step.links?.map((link, index) => (
             // A link is the next action only when the page has nothing to click.
             <Spotlight key={link.url} on={!acting && step.kind === 'info' && index === 0}>
@@ -236,7 +243,7 @@ export function GuideView({
   const [copied, setCopied] = useState<string[]>([])
   const [done, setDone] = useState<Done>({})
   const [clickForMe, setClickForMe] = useState(true)
-  const [accepted, setAccepted] = useState(guide.terms.acceptedByDefault ?? false)
+  const [accepted, setAccepted] = useState(guide.terms?.acceptedByDefault ?? false)
   const { screen, keys } = useScreen(guide, { copied, done, clickForMe, accepted }, active)
   const step = screen.kind === 'step' ? screen.step : undefined
   const acting = isActing(step?.auto, done, clickForMe, accepted)
@@ -272,7 +279,7 @@ export function GuideView({
           <span className="font-medium">Click for me</span>
           <span className="text-xs text-muted-foreground">when there is nothing to decide</span>
         </label>
-        {clickForMe && (
+        {clickForMe && guide.terms && (
           <div className="rounded-lg border px-3 py-2">
             <label className="flex items-start gap-2">
               <input type="checkbox" className="mt-1" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
@@ -292,8 +299,9 @@ export function GuideView({
         {screen.kind === 'away' && (
           <Message
             title={`Let's get your ${guide.name} keys`}
-            text="We will point at every button you need. Start by opening this page:"
-            action={guide.startUrl}
+            text="We will point at every button you need. Start here:"
+            action={`Open ${guide.name}`}
+            detail={guide.startUrl}
             onAction={() => void browser.tabs.create({ url: guide.startUrl })}
           />
         )}

@@ -3,6 +3,7 @@
 import { callbackUrl, config, suggestedAppName } from '@/lib/config'
 import { all, button, enabled, labelsOf, nearby, norm, pageHas, textElement, unambiguous, visible } from './dom'
 import { advance, click, waiting, wizard } from './helpers'
+import { LOGO } from './logo'
 import type { PageContext, PlatformGuide, Step } from './types'
 
 const ORIGIN = 'https://www.linkedin.com'
@@ -28,7 +29,9 @@ const box = (part: string) =>
     | HTMLInputElement
     | undefined
 
-const logoChosen = () => !![...document.querySelectorAll<HTMLInputElement>('input[type="file"]')].some((el) => el.files?.length)
+const logoInput = () => document.querySelector<HTMLInputElement>('input#appLogoImageUpload, input[type="file"]') ?? undefined
+/** A file sits in the box, or LinkedIn's uploader shows a preview of it. */
+const logoChosen = () => !!logoInput()?.files?.length || !!logoInput()?.closest('[class*="image-uploader"]')?.querySelector('img')
 
 /** What the user clicks to pick a logo: the real file box is hidden, so find the visible button or label. */
 function logoTarget() {
@@ -109,15 +112,19 @@ function createStep(page: PageContext): Step {
       autoRule: wizard()
     }
   }
-  if (!logoChosen()) {
+  const file = logoInput()
+  if (!logoChosen() && !page.skipped('logo')) {
     return {
       id: 'logo',
       part: CREATE,
       kind: 'click',
-      title: 'Your turn: choose a logo',
+      title: 'Add a logo',
       instruction: 'Click "Upload a logo" and choose a square picture from your computer.',
-      note: 'People see this logo when they connect their LinkedIn. At least 100 pixels wide.',
-      target: logoTarget()
+      note: `With "Click for me" on, the extension adds the ${config.appName} logo. People see it when they connect their LinkedIn.`,
+      target: logoTarget(),
+      upload: file && { input: file, ...LOGO },
+      skip: { key: 'logo', label: 'The logo is there: next' },
+      autoRule: file ? wizard() : undefined
     }
   }
   return click('create', CREATE, 'Create your app', 'Check the details, then click "Create app".', create, {

@@ -24,7 +24,7 @@ The rules that follow from this, all set or approved by the owner:
 8. **Same experience on every platform**: each step says what to do, what to highlight, what to type,
    and an optional extra note.
 
-**Before adding a platform, read `docs/lessons-learned.md`**: the failures and edge cases from Facebook, YouTube and LinkedIn
+**Before adding a platform, walk its real pages (ask the owner to sign in) and read `docs/lessons-learned.md`**: the failures and edge cases from Facebook, YouTube and LinkedIn
 (button-enabled traps, truncated titles, the old project shown after Create, secrets shown once, and more).
 
 ### Working with the owner
@@ -68,11 +68,16 @@ user's; privacy URL typed) → verify with the company page → add Share on Lin
 The server's personal LinkedIn provider asks only `openid profile w_member_social` (changed 2026-12-09, owner's decision; LinkedIn Page keeps its 7 scopes), so no LinkedIn approval is waited for. LinkedIn Page is not built yet.
 The create form, products pop-up and Auth tab were seen on the real site; the verify step and a brand-new app's pages are **assumed**. The owner's Client ID and Secret were proven end to end (approval, token, a test post): see the flow doc.
 
+TikTok Personal (2026-12-10, see `docs/tiktok-flow.md`): `lib/guide/tiktok.ts`, built from the real portal and run there from "Create app" to saved keys. Sign-up / log-in pages are the user's turn, highlighted.
+Uses the app's **Sandbox** (TikTok rejects personal-use apps at review), so posts are expected to be private and videos only. No terms box (`terms` is optional): the guide accepts nothing. TikTok Business is not built.
+
+**Logos** (owner's decision 2026-12-10): where a platform asks for one, the extension uploads the bundled Nany Bot logo (`lib/guide/logo.ts`, `Step.upload`); done for TikTok and LinkedIn, deliberately not YouTube (a logo forces Google's review).
+Other smoothness decisions are in `docs/smoothness-review.md`: Facebook "Show" is clicked for the user, and Facebook "Next" (app name) and YouTube "Create" (project) go by themselves after a 5 s Stop.
+
 Facebook journey: developer home → My Apps → Create App → name → use case → business →
 requirements → overview → password → dashboard → permissions → callback URL → privacy URL → keys.
 
-The user does: login and password, check the app name and click Next, click "Show", copy the keys. They also click
-"Create app" unless they ticked the terms box.
+The user does: login and password, and copy the keys at the end. They also click "Create app" unless they ticked the terms box.
 
 ## 3. How the code works
 
@@ -118,10 +123,13 @@ Verified on the real Facebook site:
 - Automatic clicks on the creation screens up to the overview.
 - The owner has run the extension there and reported on it.
 
+Key reading on existing apps (2026-12-10): TikTok and YouTube (a client's own page, "Add secret") finished by themselves with the extension;
+Facebook ("Show", then password) and LinkedIn values were confirmed readable on the real pages.
+
 **Not confirmed on the real site** (check these first):
 - Automatic "Create App" and "Create app" clicks.
 - Automatic permission "Add" and "Save changes".
-- Reading the App Secret after "Show" (expects 32 hex characters), and the paste-box fallback.
+- The Facebook paste-box fallback.
 - The scroll back up to "Show" after copying the App ID.
 - The pause at the password dialog.
 
@@ -140,6 +148,8 @@ real site works.
 - [ ] Instagram through Facebook: the Instagram permissions (`instagram_basic`, `instagram_content_publish`, …) are not on the Pages permissions page. Decide whether the
       Facebook guide should add the Instagram use case to the app (not verified on the real site).
 - [ ] LinkedIn Personal: owner runs it in a fresh profile (the unseen pages are listed in `docs/linkedin-flow.md`). Then LinkedIn Page, if wanted.
+- [ ] TikTok: owner adds their account and posts a test video (check whether an inbox upload can be published publicly).
+- [ ] Check on a real account whether an unpublished Facebook app's posts are visible to the public; send keys straight into Nany Social (`docs/smoothness-review.md`).
 - [ ] Next platforms.
 - Firefox, Edge and Safari scripts come from the template and are untested.
 

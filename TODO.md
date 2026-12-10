@@ -188,3 +188,43 @@ Sign In with LinkedIn using OpenID Connect, Advertising API (needs LinkedIn's ap
 - [ ] Highlighter: put the tag to the right of the target when there is room, so it never covers the label above (all platforms)
 - [ ] Replica test: empty redirect state (Add button only) + the wrong-address state; look at a screenshot of the tag position
 - [x] LinkedIn guide left every non-developer page by itself (it would have hijacked a consent screen): only /feed and the home page are left automatically now (lessons-learned rule: navigate by itself only from home pages)
+
+## Phase 23: TikTok Personal guide (started 2026-12-10; TikTok Business later)
+Plan, direction and pitfalls: `docs/tiktok-flow.md`.
+- [x] Read the other guides, lessons, the server's TikTok provider and TikTok's docs
+- [x] Write the plan (`docs/tiktok-flow.md`)
+- [x] Shared pieces: `skip` on a step, textarea typing, optional terms box, final-screen note, `config.termsUrl`
+- [x] `lib/guide/tiktok.ts`, `entrypoints/tiktok.content.ts`, `lib/platforms.ts`, host permissions
+- [x] Replica test `test/tiktok.cjs`; `pnpm compile` and `pnpm test`
+- [x] Independent review of the guide; its findings fixed
+- [x] Docs (README, AGENTS, lessons)
+- [x] Commit
+- [ ] Walk the real portal (browser extension was not connected) and correct selectors
+- [ ] Owner runs it and posts a test video
+
+## Phase 24: TikTok rebuilt from the real portal (owner signed in, 2026-12-10)
+Development browser: separate Chromium, profile `~/.cache/nany-tiktok-profile`, debug port 9333. Do not close it.
+- [x] Walk every real screen (app and Sandbox created, set up and saved); read the signed-out log-in and sign-up screens
+- [ ] Record the real flow in `docs/tiktok-flow.md`
+- [x] Rewrite `lib/guide/tiktok.ts` and the replica test from the real DOM
+- [x] From zero: sign-up / log-in screens are the user's turn, with highlight
+- [x] The extension uploads the app icon itself (bundled Nany Bot logo, `assets/nany-logo-1024.png`)
+- [x] Check the new guide against the real pages; run all tests
+
+## Phase 25: every platform as smooth as TikTok (owner's request, 2026-12-10)
+Intent: the extension sets logos itself where a platform wants one, and removes every other needless user action or confusion.
+- [x] Audit Facebook, YouTube, LinkedIn: list ideas, argue against each, decide (`docs/smoothness-review.md`)
+- [x] Implement the decided changes
+- [x] Tests, docs
+- [x] Commit
+
+## Phase 26: keys are read by themselves on every platform (owner's request, 2026-12-10)
+TikTok is proven on the real site. Facebook, YouTube and LinkedIn read their keys in code, with a paste box as fallback, but that is not proven.
+- [x] Open Facebook, Google and LinkedIn in the owner's own Chrome (Claude in Chrome); owner's correction
+- [x] Run each platform's last step there; fix whatever falls back to pasting
+- [x] LinkedIn: both keys readable on the real Auth tab
+- [x] Facebook: "Show" sat 10 levels above the secret box (guide looked 8 up); fixed. App ID and secret readable on the real page after the password
+- [x] YouTube: owner said yes to "Add secret". The new secret is only in the Copy button's label, which the guide did not read; fixed, plus a way out when two secrets already exist
+- [x] All tests pass with both fixes; docs
+- [x] Owner ran YouTube on the real site: the panel took the Client ID and secret by itself (2026-12-10)
+- [x] Tests that imitate the real key screens; docs

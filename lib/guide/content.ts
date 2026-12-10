@@ -1,7 +1,7 @@
 import { browser } from '#imports'
 import type { ContentScriptContext } from 'wxt/utils/content-script-context'
 import { isActing } from '@/lib/guide/auto'
-import { enabled, fillField, labelsOf, norm, pressButton } from '@/lib/guide/dom'
+import { enabled, fillField, labelsOf, norm, pressButton, uploadFile } from '@/lib/guide/dom'
 import { createHighlighter } from '@/lib/guide/highlight'
 import type { GuideMessage, PlatformGuide, Step, StepView } from '@/lib/guide/types'
 
@@ -22,7 +22,7 @@ export function runGuide(ctx: ContentScriptContext, guides: PlatformGuide[]) {
   let lastAsked = 0
   let visit = Date.now()
   // Each box is filled once, so a user who clears it can type their own.
-  const autoFilled = new WeakSet<HTMLInputElement>()
+  const autoFilled = new WeakSet<Element>()
 
   ctx.addEventListener(
     document,
@@ -50,6 +50,8 @@ export function runGuide(ctx: ContentScriptContext, guides: PlatformGuide[]) {
     return press && { count: press.count, ago: Date.now() - press.at, copiedSince: copiedAt > press.at }
   }
 
+  const skipKey = (guide: PlatformGuide, key: string) => `nany:skip:${guide.id}:${key}`
+
   const current = (guide: PlatformGuide): Step => {
     if (location.pathname !== path) {
       path = location.pathname
@@ -57,7 +59,12 @@ export function runGuide(ctx: ContentScriptContext, guides: PlatformGuide[]) {
       presses.clear()
       visit = Date.now()
     }
-    return guide.resolve({ url: new URL(location.href), unsaved: (label) => edited.has(norm(label)), pressed })
+    return guide.resolve({
+      url: new URL(location.href),
+      unsaved: (label) => edited.has(norm(label)),
+      pressed,
+      skipped: (key) => sessionStorage.getItem(skipKey(guide, key)) !== null
+    })
   }
 
   const autoOf = ({ id, autoRule: rule }: Step): StepView['auto'] => {
@@ -93,17 +100,21 @@ export function runGuide(ctx: ContentScriptContext, guides: PlatformGuide[]) {
       else if (step.fill?.pressEnter) tag = 'Your turn: paste here, then press Enter'
       else if (step.fill) tag = 'Your turn: paste here'
       highlighter.show(step.id, copying ? undefined : step.target, step.tag ?? tag, acting, step.tagLift)
-      const { target: _target, tag: _tag, tagLift: _tagLift, field: _field, autoFill: _autoFill, autoRule: _autoRule, ...view } = step
+      const { target: _target, tag: _tag, tagLift: _tagLift, field: _field, upload: _upload, autoFill: _autoFill, autoRule: _autoRule, ...view } = step
       sendResponse({ ...view, auto } satisfies StepView)
     } else if (message.type === 'guide:auto') {
       // The page may have changed during the pause; act only on the same step.
       if (step.id === message.id) {
-        if (step.field && step.fill) fillField(step.field, step.fill.value, step.fill.pressEnter)
+        if (step.upload) uploadFile(step.upload.input, step.upload.name, step.upload.dataUrl)
+        else if (step.field && step.fill) fillField(step.field, step.fill.value, step.fill.pressEnter)
         else if (step.target && enabled(step.target)) pressButton(step.target)
       }
       sendResponse(true)
     } else if (message.type === 'guide:fill' && step.field && step.fill) {
       fillField(step.field, step.fill.value, step.fill.pressEnter)
+      sendResponse(true)
+    } else if (message.type === 'guide:skip') {
+      sessionStorage.setItem(skipKey(guide, message.key), '1')
       sendResponse(true)
     } else if (message.type === 'guide:show') {
       highlighter.scroll()

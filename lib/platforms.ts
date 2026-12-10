@@ -3,6 +3,7 @@
 import { siFacebook, siInstagram, siTiktok, siX, siYoutube } from 'simple-icons'
 import { facebook } from '@/lib/guide/facebook'
 import { linkedin } from '@/lib/guide/linkedin'
+import { tiktok } from '@/lib/guide/tiktok'
 import { youtube } from '@/lib/guide/youtube'
 import type { PlatformGuide } from '@/lib/guide/types'
 
@@ -33,5 +34,6 @@ export const platforms: Platform[] = [
   { ...brand('YouTube', siYoutube), guide: youtube },
   { name: 'LinkedIn Personal', color: '#0A66C2', letters: 'in', guide: linkedin },
   brand('X', siX),
-  brand('TikTok', siTiktok)
+  // The personal connection; TikTok Business is not built.
+  { ...brand('TikTok', siTiktok), guide: tiktok }
 ]

@@ -146,7 +146,8 @@ function keysStep(id: string, page: PageContext): Step {
   const found = {
     appId: idInput.value,
     secret,
-    show: nearby(secretInput, (root) => button('Show', root)),
+    // On the real page the button shares only the 10th container up with the box.
+    show: nearby(secretInput, (root) => button('Show', root), 14),
     target: secretInput,
     masked: /^[•●*\s]*$/.test(secretInput.value)
   }

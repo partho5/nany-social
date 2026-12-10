@@ -30,7 +30,7 @@ const pages = {
   '/apps/1/business-login/settings': `<div><div id="chips">${''}</div>${input('c', 'Valid OAuth Redirect URIs')}</div>${btn('Save Changes', `onclick="sessionStorage.cb=document.getElementById('chips').textContent"`)}
     <script>const chips=document.getElementById('chips');chips.textContent=sessionStorage.cb||'';document.getElementById('c').addEventListener('keydown',e=>{if(e.key==='Enter'){chips.textContent+=' '+e.target.value;e.target.value=''}})</script>`,
   '/apps/1/settings/basic': `<div>${input('i', 'App ID', 'value="123456" disabled')}</div>
-    <div>${input('x', 'App secret', 'value="••••••••" disabled')}${btn('Show', `onclick="window.tries=(window.tries||0)+1; document.getElementById('x').value='0123456789abcdef0123456789abcdef'"`)}</div>
+    <div>${'<div>'.repeat(9)}${input('x', 'App secret', 'value="••••••••" disabled')}${'</div>'.repeat(9)}${btn('Show', `onclick="window.tries=(window.tries||0)+1; document.getElementById('x').value='0123456789abcdef0123456789abcdef'"`)}</div>
     <div>${input('p', 'Privacy policy URL')}</div>${btn('Save changes')}`,
 }
 ;(async () => {
@@ -71,9 +71,10 @@ const pages = {
   await fb.screenshot({ path: out + '/blue.png' })
   await expect('existing apps: offers Stop before Create App', 'Stop')
   await expect('My Apps, Create App clicked by guide; waits at app name', 'Your app name is filled in')
-  await fb.waitForTimeout(3500)
-  check((await fb.locator('#a').count()) === 1, 'does not click Next on the name screen')
-  await fb.getByText('Next', { exact: true }).click()
+  await fb.waitForTimeout(2500)
+  check((await fb.locator('#a').count()) === 1 && (await panel.getByRole('button', { name: 'Stop' }).count()) === 1, 'name screen: time to stop before Next')
+  await fb.locator('#a').waitFor({ state: 'detached', timeout: 20000 })
+  check(true, 'suggested name kept: guide clicks Next')
   await expect('use case, business, requirements done by guide; waits at Create app', 'accepts the Meta Platform Terms')
   await fb.waitForTimeout(5000)
   check(fb.url().includes('/creation'), 'terms not ticked: Create app is left to the user')
@@ -85,17 +86,7 @@ const pages = {
   await expect('guide adds permissions; hands over to the user when a click has no effect', 'The extension tried this step, but the page did not react. Please do it yourself.')
   check((await fb.evaluate(() => window.tries)) === 1, 'no repeated automatic clicking')
   await fb.getByText('Add', { exact: true }).click()
-  await expect('callback and privacy done by guide, stops at keys', 'Copy your App ID below')
-  await fb.waitForTimeout(4000)
-  check((await fb.locator('#x').inputValue()).startsWith('•'), '"Show" is left to the user')
-  await fb.goBack(); await fb.waitForTimeout(4000)
-  check(fb.url().includes('business-login'), 'browser Back is not undone by the guide', fb.url())
-  await fb.goForward()
-  await expect('forward again', 'Copy your App ID below')
-  await panel.locator('[data-spot="true"] button').click()
-  await fb.waitForTimeout(1200)
-  await fb.getByText('Show', { exact: true }).click()
-  await expect('user clicks Show: final screen', 'Facebook is done')
+  await expect('callback, privacy and "Show" done by guide: final screen with no copying on the way', 'Facebook is done')
   await panel.getByRole('button', { name: 'Delete from this computer' }).click()
   await panel.getByRole('button', { name: 'Yes, delete' }).click()
   // Stop: a fresh panel on the app list must leave Create App alone.

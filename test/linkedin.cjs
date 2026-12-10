@@ -119,10 +119,8 @@ const pages = {
   await page.waitForFunction(() => [...document.querySelectorAll('input')].some((i) => i.placeholder.startsWith('Begin') && i.value), null, { timeout: 30000 })
   check(await page.locator('#card').count() === 1, 'the chosen company shows as a card and the guide goes on')
   check((await page.getByPlaceholder('Begin with http').inputValue()) === 'https://nanybot.com/privacy', 'privacy policy typed')
-  await expect('then asks for the logo', 'Choose a logo')
-  await page.waitForTimeout(3500)
-  check(page.url().endsWith('/new'), 'no Create app before the logo is chosen')
-  await page.locator('#f').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('x') })
+  await page.waitForFunction(() => { const f = document.getElementById('f'); if (f?.files.length) sessionStorage.logo = f.files[0].type + ' ' + f.files[0].size; return !!sessionStorage.logo }, null, { timeout: 30000 })
+  check((await page.evaluate(() => sessionStorage.logo)).startsWith('image/png ') && Number((await page.evaluate(() => sessionStorage.logo)).split(' ')[1]) > 10000, 'the extension added its own logo')
   await page.waitForURL('**/123/settings', { timeout: 60000 })
   check(await page.evaluate(() => sessionStorage.terms === '1'), 'terms ticked, then Create app clicked')
 

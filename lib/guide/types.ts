@@ -12,6 +12,8 @@ export interface StepView {
   kind: 'click' | 'type' | 'manual' | 'info'
   /** A fixed value to copy, or to have typed with "Fill this for me". */
   fill?: { label: string; value: string; pressEnter?: boolean }
+  /** For a step the page may not show as done: a panel button that moves on, remembered in the tab. */
+  skip?: { key: string; label: string }
   /** Shortcuts the side panel offers as buttons. */
   links?: { label: string; url: string }[]
   /** An empty `appId` means the guide could not read it either, so the user pastes both. */
@@ -35,7 +37,9 @@ export interface Step extends StepView {
   /** Raises the tag this many pixels, when something on the page right above the target must stay readable. */
   tagLift?: number
   /** Field that the guide types into. */
-  field?: HTMLInputElement
+  field?: HTMLInputElement | HTMLTextAreaElement
+  /** A picture carried by the extension, put into the page's file box instead of the user choosing one. */
+  upload?: { input: HTMLInputElement; name: string; dataUrl: string }
   /** Typed into `field` right away, without the user asking. */
   autoFill?: string
   /** Rule for doing this step for the user; turned into `auto` for the panel. */
@@ -57,6 +61,8 @@ export interface PageContext {
   url: URL
   /** True if the field was edited and not saved since. */
   unsaved: (label: string) => boolean
+  /** True once the user pressed the panel button of a step's `skip`. */
+  skipped: (key: string) => boolean
   /** Presses of a button with this text on this page, and whether anything was copied since. */
   pressed: (text: string) => { count: number; ago: number; copiedSince: boolean } | undefined
 }
@@ -72,7 +78,9 @@ export interface PlatformGuide {
   /** What this platform calls the two values the user ends up with. */
   keyLabels: { id: string; secret: string }
   /** Terms that a step accepts, shown with a tick box before the guide may do it. */
-  terms: { label: string; links: { label: string; url: string }[]; acceptedByDefault?: boolean }
+  terms?: { label: string; links: { label: string; url: string }[]; acceptedByDefault?: boolean }
+  /** Something to know before using the keys, shown on the final screen. */
+  finishedNote?: { title: string; text: string }
   resolve: (page: PageContext) => Step
 }
 
@@ -82,4 +90,5 @@ export type GuideMessage = { guide: string } & (
   | { type: 'guide:auto'; id: string }
   | { type: 'guide:fill' }
   | { type: 'guide:show' }
+  | { type: 'guide:skip'; key: string }
 )

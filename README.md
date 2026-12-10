@@ -6,19 +6,20 @@ lights up on the platform's own page, and the extension does the steps that invo
 
 **Status:** Facebook works end to end on test pages and is being tried on the real site.
 YouTube (Google Cloud Client ID and Secret) works on test pages and is waiting for a first real-site run. Instagram goes through the Facebook app: it shows the same keys and gets its green tick when Facebook is connected.
-LinkedIn, X and TikTok are listed as "Coming soon".
+LinkedIn Personal works on test pages and its keys were proven on the real site. TikTok (personal, a Sandbox app) works on the real developer portal, from creating the app to the saved keys.
+X is listed as "Coming soon".
 
 ## What a user does
 
 1. Click the Nany Social icon and choose **Facebook** (also covers Instagram) or **YouTube**.
 2. Follow the panel. **Blue "Clicking…"** means the extension is acting.
    **Pink "Your turn: click here"** means you are.
-3. Copy the App ID, then click **Show** next to the App secret.
+3. Where a platform wants a logo, the extension adds the Nany Social one.
 4. A green tick shows the two values (**App ID** and **App Secret**; for YouTube **Client ID** and **Client Secret**), each with a Copy button. Copy them into Nany Social.
 
 On YouTube, Google shows the Client Secret only once, in the pop-up after "Create"; keep the panel open and the extension reads it there.
 
-The user always handles login, passwords, checking the app name, "Show", and copying the keys.
+The user always handles sign-up, login, passwords, adding their own account, and copying the keys.
 The app is created automatically only after they tick that they accept the platform's terms.
 
 ## Privacy
@@ -30,8 +31,8 @@ The app is created automatically only after they tick that they accept the platf
   profile can decode it.
 - Expired keys are removed the next time the extension runs.
 - The extension never reads or types passwords.
-- It runs only on `developers.facebook.com` and `console.cloud.google.com`; `www.facebook.com` and
-  `accounts.google.com` access is used to notice the login pages.
+- It runs only on `developers.facebook.com`, `console.cloud.google.com`, `www.linkedin.com` and
+  `developers.tiktok.com`; `www.facebook.com`, `accounts.google.com` and `www.tiktok.com` access is used to notice the login pages.
 
 ## Install from source
 

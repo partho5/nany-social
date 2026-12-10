@@ -4,7 +4,8 @@ export const config = {
   platformAppName: '{appName} auto publishing app',
   /** Where platforms send users back to; the address for each is this base plus the platform id. */
   callbackBase: 'https://social.nanybot.com/integrations/social',
-  privacyUrl: 'https://nanybot.com/privacy'
+  privacyUrl: 'https://nanybot.com/privacy',
+  termsUrl: 'https://nanybot.com/terms'
 }
 
 export const callbackUrl = (platformId: string) => `${config.callbackBase}/${platformId}`

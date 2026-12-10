@@ -128,9 +128,19 @@ Each of these made the guide stall, highlight the wrong thing, or loop. All were
 - **Wait for the panel to render before reading its text in a test** (a Facebook check failed once on timing alone).
 - **Never type a password.** A sign-in the user must do: stop and say so.
 
+## 8. From TikTok (2026-12-10): the guide written from docs was wrong; the one written from the real pages worked
+
+- **See the real pages before writing the guide.** Docs gave wrong addresses, a screen that does not exist, and missed the icon, category and eye. Ask the owner to sign in, in a separate development browser, and walk every screen.
+- **Run the extension itself on the real site** before calling it done: one wrong nesting level closed the permissions pop-up with nothing chosen, which no stand-in page showed.
+- **The extension can fill a file box** (`DataTransfer`, `change` event): carry the logo and the person never hunts for a 1024x1024 picture.
+- **Take the page's own "unsaved changes" words as the signal** when it has them, instead of remembering presses.
+- **Signing up is part of the flow.** Guide the log-in and sign-up pages on the page, not just "please log in".
+- **Two sets of keys on one site** (Production, Sandbox): read only where the address says which.
+- **Hidden chat windows are `role=dialog`.** Match the site's own pop-up classes.
+
 ## Checklist for a new platform
 
-1. Walk the real flow read-only; write `docs/<platform>-flow.md`, marking each item seen / assumed.
+1. Walk the real flow in a signed-in browser (the owner signs in); write `docs/<platform>-flow.md`, marking each item seen / assumed.
 2. Find: where the keys appear, whether they are shown once, what expires, what the receiving product needs.
 3. Decide how to recognise "ours" (ID in the address), and what the platform does right after "Create".
 4. Replace "button enabled" checks with content checks wherever the platform does not grey the button.

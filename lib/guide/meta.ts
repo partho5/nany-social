@@ -49,8 +49,11 @@ export function creationStep(flow: MetaFlow): Step {
         autoFill: suggestedAppName(NAME_LIMIT)
       }
     }
+    // Gone on by itself only with the suggested name, after time to stop and write another.
+    const suggested = name.value.trim() === suggestedAppName(NAME_LIMIT)
     return click('details-next', flow.part, 'Continue', 'Your app name is filled in, and you can change it. Check the email, then click Next.', next, {
-      note: 'If Next stays grey, delete the name and type it yourself.'
+      note: 'If Next stays grey, delete the name and type it yourself.',
+      autoRule: suggested && next && enabled(next) && unambiguous('Next') ? { repeatable: true, delay: 5000 } : undefined
     })
   }
 
@@ -116,6 +119,14 @@ export function startStep(path: string, flow: MetaFlow): Step | undefined {
       note: 'The guide carries on by itself once you are in.'
     })
   }
+  // A first visit: Meta wants the account registered as a developer before it shows "My Apps".
+  const register = button('Get Started')
+  if (register || path.startsWith('/async/registration')) {
+    return click('register', flow.part, 'Your turn: register as a developer', 'Click "Get Started" and follow what Meta asks.', register, {
+      kind: 'manual',
+      note: 'Meta may ask you to accept its terms and confirm your phone or email. The guide carries on once "My Apps" appears.'
+    })
+  }
   // Narrow windows can tuck the link away, so offer the way in from the panel.
   return {
     id: 'elsewhere',
@@ -139,8 +150,8 @@ export interface FoundKeys {
 }
 
 /**
- * The last screen of a Meta platform: the ID is copied, the user clicks "Show", and the secret
- * (32 hex characters) is read. If it cannot be read, the user pastes it.
+ * The last screen of a Meta platform: "Show" is clicked and the secret (32 hex characters) is read.
+ * If it cannot be read, the user pastes it.
  */
 export function revealKeysStep(
   page: PageContext,
@@ -170,10 +181,9 @@ export function revealKeysStep(
       keys: { appId }
     }
   }
-  // The user presses "Show" themselves: it is the moment their keys appear.
-  return click('show-secret', part, 'Get your keys', `Copy your ${names.id} below, then click "Show" next to ${names.secret}.`, show, {
-    copyFirst: [`${appId}:appId`],
+  return click('show-secret', part, 'Get your keys', `Click "Show" next to ${names.secret}.`, show, {
     note: `${who} may ask for your password.`,
-    keys: { appId }
+    keys: { appId },
+    autoRule: show ? wizard() : undefined
   })
 }

@@ -90,12 +90,16 @@ const idNear = (from: Element) => nearby(from, (root) => textOf(root).match(CLIE
  * by its content, not its tag, so a different pop-up design still works.
  */
 function createdKeys(): { appId: string; secret?: string } | undefined {
-  const secret = textOf(document.body).match(SECRET)?.[0]
+  // On a key's own page a new secret is not written out: only the label of its "Copy" button holds it (seen on the real site).
+  const copy = document.querySelector<HTMLElement>('[aria-label*="GOCSPX-"]') ?? undefined
+  const secret = textOf(document.body).match(SECRET)?.[0] ?? copy?.getAttribute('aria-label')?.match(SECRET)?.[0]
   if (secret) {
     const holder = [...document.querySelectorAll<HTMLElement>('div, span, p, td, input, textarea')]
       .filter((el) => ((el as HTMLInputElement).value ?? el.textContent ?? '').includes(secret))
       .sort((a, b) => (a.textContent?.length ?? 0) - (b.textContent?.length ?? 0))[0]
-    return { appId: (holder && idNear(holder)) ?? '', secret }
+    const from = holder ?? copy
+    // A key's own page carries its Client ID in the address.
+    return { appId: location.pathname.match(CLIENT_ID)?.[0] ?? (from && idNear(from)) ?? '', secret }
   }
   if (!pageHas('OAuth client created')) return undefined
   const heading = textElement('OAuth client created')
@@ -144,8 +148,11 @@ function projectCreateStep(page: PageContext): Step {
       autoFill: want
     }
   }
-  return click('project-create', PROJECT, 'Create the project', 'Check the name, then click "Create".', button('Create'), {
-    note: 'If "Create" stays grey, pick a Location in the box below the name.'
+  const create = button('Create')
+  return click('project-create', PROJECT, 'Create the project', 'Check the name, then click "Create".', create, {
+    note: 'If "Create" stays grey, pick a Location in the box below the name.',
+    // Created by itself only under the suggested name, after time to stop and write another.
+    autoRule: name.value.trim() === want && create && enabled(create) && unambiguous('Create') ? { repeatable: true, delay: 5000 } : undefined
   })
 }
 
@@ -393,6 +400,20 @@ function clientFormStep(id: string): Step {
 function clientsStep(path: string): Step {
   // The pop-up with the secret is gone, or was never seen: a new secret is the way back.
   const add = button('Add secret') ?? button('Add Secret')
+  if (add && !enabled(add)) {
+    return {
+      id: 'secret-full',
+      part: KEYS,
+      kind: 'manual',
+      title: 'Your turn: make room for a new secret',
+      instruction: 'Google allows two secrets. Click "Disable" next to the old one and delete it; "Add secret" then works again.',
+      note: 'Anything still using that old secret stops working. If you saved it earlier, paste it below instead.',
+      target: add,
+      tag: 'Full: remove an old secret',
+      askSecret: { spot: false },
+      keys: { appId: path.match(CLIENT_ID)?.[0] ?? '' }
+    }
+  }
   if (add) {
     return click('secret-add', KEYS, 'Get a new secret', 'Click "Add secret".', add, {
       note: 'Google shows a secret only once, so the guide asks for a new one.',
@@ -412,6 +433,13 @@ function clientsStep(path: string): Step {
 function resolve(page: PageContext): Step {
   const created = createdStep()
   if (created) return created
+  // A first visit: Google wants its Cloud terms accepted before anything else.
+  const agree = button('Agree and continue')
+  if (agree) {
+    return click('cloud-terms', PROJECT, "Your turn: accept Google's terms", 'Tick the box, choose your country if asked, then click "Agree and continue".', agree, {
+      kind: 'manual'
+    })
+  }
   if (!pageLoaded()) return waiting(PROJECT)
 
   const path = page.url.pathname.replace(/\/+$/, '')

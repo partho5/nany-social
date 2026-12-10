@@ -42,3 +42,10 @@ Start: `https://console.cloud.google.com/` (signed out goes to `accounts.google.
 - Reading the secret: the guide matches `GOCSPX-…` and a `….apps.googleusercontent.com` ID anywhere on the page (including inside boxes), then looks for the ID near the secret. If it cannot read them, the panel shows paste boxes (and asks for the ID too when that is also unreadable).
 - If the pop-up is closed before the secret is read, only `Add secret` on the client's page gets a new one.
 - Existing clients' pages show real secrets: do not open them while recording.
+
+## Seen on the real site, 2026-12-10: an existing client's page
+- Old secrets are masked (`****abcd`) and cannot be viewed again. `Add secret` makes a second one.
+- The new secret is **not written on the page**: only the `aria-label` of its copy button ("Copy to clipboard: …") holds it.
+- With two secrets `Add secret` is greyed out; the guide then says to disable and delete the old one, or paste a saved secret.
+- The pop-up after `Create` has still not been seen; the same label reading covers it if it is built the same way.
+

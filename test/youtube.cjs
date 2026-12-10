@@ -42,6 +42,9 @@ const pages = {
       '<h3>Authorized JavaScript origins</h3><button id="o" onclick="sessionStorage.origins = 1">Add URI</button>' +
       '<h3>Authorized redirect URIs</h3><button id="r" onclick="u.innerHTML = \\'<label for=u1>URIs 1</label><input id=u1>\\'">Add URI</button><div id="u"></div>' +
       '<button onclick="sessionStorage.createdWith = document.getElementById(\\'u1\\').value; location.href = \\'/auth/clients?project=p1\\'">Create</button>' }</script>`,
+  // A key's own page, as seen on the real site: the new secret is only in the label of its Copy button.
+  [`/auth/clients/${CLIENT}`]: (q) => nav + `<p>Client ID ${CLIENT}</p><p>Client secret ****abcd</p><div id="new"></div>
+    <button ${q.full ? 'disabled' : ''} onclick="this.disabled = true; document.getElementById('new').innerHTML = '<p>Client secret ****</p><button aria-label=\\'Copy to clipboard: ${SECRET}\\'>c</button>'">Add secret</button>`,
   '/auth/clients': (q) => nav + `<ul><li>${'111111111111-zzzzzzzzzzzz.apps.google' + 'usercontent.com'}</li></ul>
     <div role="dialog"><h2>OAuth client created</h2><p>Client ID ${CLIENT}</p><p>Client secret ${q.odd ? '••••••••' : SECRET}</p><button>OK</button></div>`
 }
@@ -89,9 +92,10 @@ const pages = {
   await page.waitForURL('**/projectcreate**', { timeout: 20000 })
   await expect('project name page: guide asks the user to check and click Create', 'Check the name, then click "Create".')
   check((await page.locator('#n').inputValue()) === NAME, 'project name filled in', await page.locator('#n').inputValue())
-  await page.waitForTimeout(3000)
-  check(page.url().includes('projectcreate'), 'Create is left to the user')
-  await page.getByText('Create', { exact: true }).click()
+  await page.waitForTimeout(2500)
+  check(page.url().includes('projectcreate') && (await panel.getByRole('button', { name: 'Stop' }).count()) === 1, 'time to stop before Create')
+  await page.waitForURL('**/home/dashboard**', { timeout: 20000 })
+  check(true, 'suggested name kept: guide clicks Create')
 
   await expect('guide turns YouTube on and starts the sign-in screen', 'User support email')
   check(visits.filter((u) => u.includes('projectcreate')).length === 1, 'no second project created after Google shows the old project', visits.join(' '))
@@ -142,6 +146,20 @@ const pages = {
   await panel.getByLabel('Client Secret').fill(SECRET)
   await panel.getByRole('button', { name: 'Save' }).click()
   await expect('pasted secret finishes', 'YouTube is done')
+
+  const again = async (query) => {
+    await page.goto('https://console.cloud.google.com/welcome')
+    await panel.getByRole('button', { name: 'Delete from this computer' }).click()
+    await panel.getByRole('button', { name: 'Yes, delete' }).click()
+    await panel.getByRole('button', { name: 'YouTube' }).click()
+    await page.goto(`https://console.cloud.google.com/auth/clients/${CLIENT}?project=p1${query}`)
+  }
+  await again('')
+  await expect('existing key: adds a secret and reads it from the Copy button', 'YouTube is done')
+  const final = await panel.locator('body').innerText()
+  check(final.includes(CLIENT) && final.includes(SECRET), 'both values shown from the key page')
+  await again('&full=1')
+  await expect('two secrets already: says how to make room', 'Google allows two secrets')
 
   console.log('errors:', errors, 'failed:', failed, 'screenshots:', out)
   if (failed || errors.length) process.exitCode = 1

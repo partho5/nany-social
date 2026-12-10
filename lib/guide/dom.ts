@@ -73,8 +73,9 @@ export function nearby<T>(from: Element, find: (root: Element) => T | undefined,
   return undefined
 }
 
-export function fillField(el: HTMLInputElement, value: string, pressEnter = false) {
-  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+export function fillField(el: HTMLInputElement | HTMLTextAreaElement, value: string, pressEnter = false) {
+  const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
+  const setValue = Object.getOwnPropertyDescriptor(proto, 'value')!.set!
   el.focus()
   setValue.call(el, value)
   el.dispatchEvent(new Event('input', { bubbles: true }))
@@ -90,4 +91,14 @@ export function fillField(el: HTMLInputElement, value: string, pressEnter = fals
     el.dispatchEvent(new KeyboardEvent('keydown', enter))
     el.dispatchEvent(new KeyboardEvent('keyup', enter))
   }, 300)
+}
+
+/** Hands a bundled picture to a file box, as if the user had chosen it. */
+export function uploadFile(input: HTMLInputElement, name: string, dataUrl: string) {
+  const [head = '', data = ''] = dataUrl.split(',')
+  const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
+  const files = new DataTransfer()
+  files.items.add(new File([bytes], name, { type: head.slice(5, head.indexOf(';')) }))
+  input.files = files.files
+  input.dispatchEvent(new Event('change', { bubbles: true }))
 }

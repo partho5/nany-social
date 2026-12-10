@@ -24,7 +24,7 @@ const pages = {
   '/apps/1/business-login/settings': head + `<div><div id="chips"></div>${input('c', 'Valid OAuth Redirect URIs')}</div><div role="button">Save Changes</div>
     <script>document.getElementById('c').addEventListener('keydown',e=>{if(e.key==='Enter'){document.getElementById('chips').textContent+=' '+e.target.value;e.target.value=''}})</script>`,
   '/apps/1/settings/basic': head + `<div>${input('i', 'App ID', 'value="123456" disabled')}</div>
-    <div>${input('x', 'App secret', 'value="••••••••" disabled')}<div role="button" onclick="document.getElementById('x').value=location.search ? 'Odd-Secret.Format_0123456789' : '0123456789abcdef0123456789abcdef'">Show</div></div>
+    <div>${'<div>'.repeat(9)}${input('x', 'App secret', 'value="••••••••" disabled')}${'</div>'.repeat(9)}<div role="button" onclick="document.getElementById('x').value=location.search ? 'Odd-Secret.Format_0123456789' : '0123456789abcdef0123456789abcdef'">Show</div></div>
     <div>${input('p', 'Privacy policy URL')}</div><div role="button">Save changes</div>`,
 }
 ;(async () => {
@@ -127,12 +127,8 @@ const pages = {
   await go('/apps/1/settings/basic/'); await expect('privacy', 'privacy policy link')
   await glow('privacy copy', 'Copy', false); await copy(); await glow('privacy box', null, true)
   await fill(); await expect('privacy unsaved', 'Click "Save changes" at the bottom.')
-  await fb.getByText('Save changes').click(); await expect('show secret', 'click "Show" next to App secret')
-  await fb.evaluate(() => scrollTo(0, document.body.scrollHeight))
-  await glow('app id copy', 'Copy', false); await copy(); await glow('show button', null, true)
-  await fb.waitForTimeout(1000)
-  const top = await fb.locator('#x').evaluate((el) => el.getBoundingClientRect().top)
-  check(top > 0 && top < 720, 'page scrolled up to Show after copying the App ID', Math.round(top))
+  await fb.getByText('Save changes').click(); await expect('show secret', 'Click "Show" next to App secret')
+  await glow('show button', null, true)
 
   const stored = () => panel.evaluate(async () => (await chrome.storage.local.get('keys:facebook'))['keys:facebook'])
   await fb.getByText('Show', { exact: true }).click()
@@ -178,8 +174,8 @@ const pages = {
   await fb.locator('#p').fill('https://example.com/privacy'); await fb.getByText('Save changes').click()
   await panel.getByRole('button', { name: 'Facebook' }).click()
   await panel.getByLabel('Click for me').uncheck()
-  await expect('odd: show secret', 'click "Show" next to App secret')
-  await copy(); await fb.getByText('Show', { exact: true }).click()
+  await expect('odd: show secret', 'Click "Show" next to App secret')
+  await fb.getByText('Show', { exact: true }).click()
   await expect('asks the user to copy it', 'then paste it in the box below'); await glow('secret on the page', null, true)
   await fb.evaluate(() => document.dispatchEvent(new Event('copy')))
   await glow('after copying: paste box', 'paste here', false)

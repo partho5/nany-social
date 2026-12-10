@@ -32,7 +32,16 @@ export function PlatformView({
         labels={guide.keyLabels}
         keys={saved}
         extra={
-          alsoConnects.length > 0 && (
+          <>
+            {guide.finishedNote && (
+              <Card>
+                <CardContent className="space-y-1">
+                  <p className="font-medium">{guide.finishedNote.title}</p>
+                  <p className="text-muted-foreground">{guide.finishedNote.text}</p>
+                </CardContent>
+              </Card>
+            )}
+            {alsoConnects.length > 0 && (
             <Card>
               <CardContent className="space-y-1">
                 <p className="font-medium">{alsoConnects.join(' and ')} connected too</p>
@@ -42,7 +51,8 @@ export function PlatformView({
                 </p>
               </CardContent>
             </Card>
-          )
+            )}
+          </>
         }
         onAgain={() => {
           // Leave the page showing the old keys, so they are not read again.
