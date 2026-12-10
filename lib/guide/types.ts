@@ -15,7 +15,11 @@ export interface StepView {
   /** For a step the page may not show as done: a panel button that moves on, remembered in the tab. */
   skip?: { key: string; label: string }
   /** Shortcuts the side panel offers as buttons. */
-  links?: { label: string; url: string }[]
+  links?: { label: string; url: string; newTab?: boolean }[]
+  /** The keys belong to another platform (Threads inside the Facebook guide): saved there, and the guide goes on. */
+  keysFor?: string
+  /** Names of those keys, when they differ from the guide's own. */
+  keyLabels?: { id: string; secret: string }
   /** An empty `appId` means the guide could not read it either, so the user pastes both. */
   keys?: { appId: string; secret?: string }
   /** Offer a paste box for a Secret the guide cannot read; `spot` highlights it. */
@@ -37,7 +41,7 @@ export interface Step extends StepView {
   /** Raises the tag this many pixels, when something on the page right above the target must stay readable. */
   tagLift?: number
   /** Field that the guide types into. */
-  field?: HTMLInputElement | HTMLTextAreaElement
+  field?: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
   /** A picture carried by the extension, put into the page's file box instead of the user choosing one. */
   upload?: { input: HTMLInputElement; name: string; dataUrl: string }
   /** Typed into `field` right away, without the user asking. */
@@ -59,6 +63,8 @@ export interface Step extends StepView {
 
 export interface PageContext {
   url: URL
+  /** The panel's extra tick box (`PlatformGuide.option`). */
+  option: boolean
   /** True if the field was edited and not saved since. */
   unsaved: (label: string) => boolean
   /** True once the user pressed the panel button of a step's `skip`. */
@@ -72,6 +78,14 @@ export interface PlatformGuide {
   id: string
   name: string
   startUrl: string
+  /** An extra part the user may untick, such as Threads inside the Facebook guide. */
+  option?: { label: string; hint: string }
+  /** A second platform whose keys this guide may also collect. */
+  alsoSaves?: { id: string; name: string }
+  /** The page of the app these keys belong to, to carry on with it instead of making another. */
+  appPage?: (keys: { appId: string }) => string
+  /** Words for a page outside the guide's site where the user has something to do. */
+  sidePage?: (url: URL) => { title: string; text: string } | undefined
   /** A sign-in page outside the guide's own site. */
   isLoginPage: (url: URL) => boolean
   parts: string[]
@@ -79,6 +93,8 @@ export interface PlatformGuide {
   keyLabels: { id: string; secret: string }
   /** Terms that a step accepts, shown with a tick box before the guide may do it. */
   terms?: { label: string; links: { label: string; url: string }[]; acceptedByDefault?: boolean }
+  /** Something to know before starting, shown on the first screen of the guide. */
+  startNote?: string
   /** Something to know before using the keys, shown on the final screen. */
   finishedNote?: { title: string; text: string }
   resolve: (page: PageContext) => Step
@@ -86,7 +102,7 @@ export interface PlatformGuide {
 
 /** What the side panel asks of the page. `guide` names the platform, since one site can host several guides. */
 export type GuideMessage = { guide: string } & (
-  | { type: 'guide:state'; copied: string[]; done: Record<string, number>; clickForMe: boolean; accepted: boolean }
+  | { type: 'guide:state'; copied: string[]; done: Record<string, number>; clickForMe: boolean; accepted: boolean; option: boolean }
   | { type: 'guide:auto'; id: string }
   | { type: 'guide:fill' }
   | { type: 'guide:show' }

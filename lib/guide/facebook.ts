@@ -2,8 +2,9 @@
 // confirmed to work; see docs/facebook-flow.md for what was observed.
 import { callbackUrl, config } from '@/lib/config'
 import { button, enabled, field, labelled, labelledStart, nearby, norm, pageHas, textElement, unambiguous } from './dom'
-import { click, nextRule, waiting, wizard } from './helpers'
+import { advance, click, waiting, wizard } from './helpers'
 import { appUrl, ORIGIN, passwordStep, revealKeysStep, startStep, type MetaFlow } from './meta'
+import { isThreadsPage, THREADS_CARD, threadsSidePage, threadsStart, threadsStep } from './threads'
 import type { PageContext, PlatformGuide, Step } from './types'
 
 const CALLBACK_URL = callbackUrl('facebook')
@@ -23,9 +24,10 @@ const PERMISSIONS = [
 const CREATE = 1
 const ALLOW = 2
 const CONNECT = 3
-const KEYS = 4
+const THREADS = 4
+const KEYS = 5
 
-const FLOW: MetaFlow = { part: CREATE, useCase: { card: 'Manage everything on your Page', filter: 'Content management' } }
+const FLOW: MetaFlow = { part: CREATE, useCase: { card: 'Manage everything on your Page', filter: 'Content management' }, extra: THREADS_CARD }
 
 // Steps with nothing to decide. Login, passwords, the app name and copying keys
 // are left to the user; accepting Meta's terms needs their tick in the panel.
@@ -104,14 +106,15 @@ function callbackStep(id: string, page: PageContext): Step {
       autoRule: unambiguous('Save Changes') ? wizard('callback-instagram') : undefined
     })
   }
+  const next = page.option ? { label: 'Next: Threads', url: threadsStart(id) } : { label: 'Next: get your keys', url: skip.url }
   return {
     id: 'callback-done',
     part: CONNECT,
     kind: 'info',
     title: `Connected to ${config.appName}`,
     instruction: 'The address is saved.',
-    links: [{ label: 'Next: get your keys', url: skip.url }],
-    autoRule: { link: skip.url }
+    links: [next],
+    autoRule: { link: next.url }
   }
 }
 
@@ -159,7 +162,7 @@ function resolve(page: PageContext): Step {
   if (password) return password
 
   const path = page.url.pathname.replace(/\/+$/, '')
-  const start = startStep(path, FLOW)
+  const start = startStep(path, FLOW, page)
   if (start) return start
 
   const [, id = '', rest = ''] = path.match(/^\/apps\/(\d+)(\/.*)?$/) ?? []
@@ -171,6 +174,11 @@ function resolve(page: PageContext): Step {
   }
   if (rest.startsWith('/business-login/settings')) return callbackStep(id, page)
   if (rest.startsWith('/settings/basic')) return keysStep(id, page)
+  if (isThreadsPage(rest, page.url)) {
+    const keys = appUrl(id, 'settings/basic/')
+    if (!page.option) return advance('threads-off', KEYS, 'Threads is left out', 'Next: your keys.', 'Next: get your keys', keys)
+    return threadsStep(id, rest, page, { add: THREADS, keys: THREADS, next: { label: 'Next: get your keys', url: keys } })
+  }
 
   const text = textElement('Customize the Manage everything on your Page use case')
   return click(
@@ -189,7 +197,11 @@ export const facebook: PlatformGuide = {
   startUrl: `${ORIGIN}/`,
   isLoginPage: (url) => url.hostname === 'www.facebook.com' && url.pathname.startsWith('/login'),
   keyLabels: { id: 'App ID', secret: 'App Secret' },
-  parts: ['Create the app', 'Allow posting', `Connect to ${config.appName}`, 'Get your keys'],
+  parts: ['Create the app', 'Allow posting', `Connect to ${config.appName}`, 'Add Threads', 'Get your keys'],
+  option: { label: 'Also set up Threads', hint: 'Untick if you have no Threads account.' },
+  alsoSaves: { id: 'threads', name: 'Threads' },
+  appPage: ({ appId }) => appUrl(appId, 'dashboard/'),
+  sidePage: threadsSidePage,
   terms: {
     label: "I accept Meta's terms, create the app for me",
     links: [

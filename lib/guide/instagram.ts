@@ -189,7 +189,7 @@ function resolve(page: PageContext): Step {
   if (password) return password
 
   const path = page.url.pathname.replace(/\/+$/, '')
-  const start = startStep(path, FLOW)
+  const start = startStep(path, FLOW, page)
   if (start) return start
 
   const [, id = '', rest = ''] = path.match(/^\/apps\/(\d+)(\/.*)?$/) ?? []

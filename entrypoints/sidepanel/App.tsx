@@ -60,6 +60,11 @@ function App() {
               key={platform.name}
               guide={platform.guide}
               active={current === platform}
+              needs={platform.needs}
+              onOpenNeeded={() => {
+                const needed = platforms.find((p) => p.guide === platform.needs)
+                if (needed) pick(needed)
+              }}
               alsoConnects={platforms.filter((p) => p.via === platform.guide).map((p) => p.name)}
               onDeleted={() => forget(platform.name)}
             />

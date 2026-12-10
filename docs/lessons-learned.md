@@ -138,6 +138,22 @@ Each of these made the guide stall, highlight the wrong thing, or loop. All were
 - **Two sets of keys on one site** (Production, Sandbox): read only where the address says which.
 - **Hidden chat windows are `role=dialog`.** Match the site's own pop-up classes.
 
+## 9. From X (2026-12-10)
+
+- **Check that the server can use the keys before building the guide.** X stopped offering its old sign-in to new apps; a smooth guide
+  would have ended in keys that could never connect. The console said so in one line on the app page.
+- **Check the price.** X has no free plan for new developers: say the cost before the person starts.
+- **A retried button needs its own step id**, or the "once per visit" rule leaves it unpressed.
+- **Prefer the page's own state attributes** (`aria-pressed` on X's choice buttons).
+- **Browser inspection tools can print secrets** (an element finder listed a button next to the secret with its value). Read pop-ups with
+  masked scripts only, and cancel (rotate) any secret that slipped out.
+
+## 10. From Threads (2026-12-10)
+
+- **Look for a second product inside the app a platform already made** before writing a new journey.
+- **Detect the app the guide made earlier.** Without that, every run created another app (the owner had four).
+- **A count of items without their links means the list is still loading**: do not create by itself then, but never wait forever either.
+
 ## Checklist for a new platform
 
 1. Walk the real flow in a signed-in browser (the owner signs in); write `docs/<platform>-flow.md`, marking each item seen / assumed.

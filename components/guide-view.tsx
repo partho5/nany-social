@@ -6,9 +6,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { isActing, type Done } from '@/lib/guide/auto'
 import type { GuideMessage, PlatformGuide, StepView } from '@/lib/guide/types'
+import { saveKeys } from '@/lib/saved-keys'
 
 type Screen =
   | { kind: 'loading' | 'away' | 'login' | 'reload' }
+  | { kind: 'side'; title: string; text: string }
   | { kind: 'step'; step: StepView }
 
 type Keys = NonNullable<StepView['keys']>
@@ -32,6 +34,8 @@ async function readScreen(guide: PlatformGuide, progress: Progress): Promise<Scr
   const tab = await activeTab()
   const url = tab?.url ? new URL(tab.url) : undefined
   if (url && guide.isLoginPage(url)) return { kind: 'login' }
+  const side = url && guide.sidePage?.(url)
+  if (side) return { kind: 'side', ...side }
   if (url?.hostname !== new URL(guide.startUrl).hostname || tab?.id === undefined) return { kind: 'away' }
   // Not an error while the page is still loading.
   const loading = tab.status !== 'complete'
@@ -59,7 +63,8 @@ function useScreen(guide: PlatformGuide, progress: Progress, active: boolean) {
       const next = await readScreen(guide, latest.current).catch((): Screen => ({ kind: 'loading' }))
       if (stopped) return
       setScreen(next)
-      const found = next.kind === 'step' && next.step.keys?.appId ? next.step.keys : undefined
+      const own = next.kind === 'step' && (!next.step.keysFor || next.step.keysFor === guide.id)
+      const found = own && next.step.keys?.appId ? next.step.keys : undefined
       if (found) setKeys((old) => (old?.appId === found.appId ? { ...old, ...found } : found))
       timer = setTimeout(poll, 500)
     }
@@ -195,7 +200,7 @@ function StepCard({
           )}
 
           {step.askSecret && step.keys && (
-            <PasteSecret labels={guide.keyLabels} appId={step.keys.appId} spot={step.askSecret.spot} onSecret={onSecret} />
+            <PasteSecret labels={step.keyLabels ?? guide.keyLabels} appId={step.keys.appId} spot={step.askSecret.spot} onSecret={onSecret} />
           )}
 
           {step.note && <p className="text-muted-foreground">{step.note}</p>}
@@ -218,7 +223,7 @@ function StepCard({
               <Button
                 variant={step.kind === 'info' ? 'default' : 'outline'}
                 className="w-full"
-                onClick={() => void browser.tabs.update({ url: link.url })}
+                onClick={() => void (link.newTab ? browser.tabs.create({ url: link.url }) : browser.tabs.update({ url: link.url }))}
               >
                 {link.label}
               </Button>
@@ -244,7 +249,8 @@ export function GuideView({
   const [done, setDone] = useState<Done>({})
   const [clickForMe, setClickForMe] = useState(true)
   const [accepted, setAccepted] = useState(guide.terms?.acceptedByDefault ?? false)
-  const { screen, keys } = useScreen(guide, { copied, done, clickForMe, accepted }, active)
+  const [option, setOption] = useState(true)
+  const { screen, keys } = useScreen(guide, { copied, done, clickForMe, accepted, option }, active)
   const step = screen.kind === 'step' ? screen.step : undefined
   const acting = isActing(step?.auto, done, clickForMe, accepted)
   const next = acting ? undefined : step?.copyFirst?.find((key) => !copied.includes(key))
@@ -270,6 +276,22 @@ export function GuideView({
     if (appId && secret) onKeys({ appId, secret })
   }, [appId, secret])
 
+  // Keys of a second platform, found on the way: saved there while this guide goes on.
+  const other = step?.keysFor && step.keysFor !== guide.id ? step.keysFor : undefined
+  const otherId = other && step?.keys?.appId
+  const otherSecret = other && step?.keys?.secret
+  useEffect(() => {
+    if (other && otherId && otherSecret) void saveKeys(other, { appId: otherId, secret: otherSecret })
+  }, [other, otherId, otherSecret])
+
+  const pasted = (id: string, secret: string) => {
+    if (!other) return onKeys({ appId: id, secret })
+    const next = step?.links?.[0]?.url
+    void saveKeys(other, { appId: id, secret }).then(async () => {
+      if (next) await browser.tabs.update({ url: next })
+    })
+  }
+
   const markCopied = (key: string) => setCopied((old) => (old.includes(key) ? old : [...old, key]))
 
   return (
@@ -279,6 +301,15 @@ export function GuideView({
           <span className="font-medium">Click for me</span>
           <span className="text-xs text-muted-foreground">when there is nothing to decide</span>
         </label>
+        {guide.option && (
+          <label className="flex items-start gap-2 rounded-lg border px-3 py-2">
+            <input type="checkbox" className="mt-1" checked={option} onChange={(e) => setOption(e.target.checked)} />
+            <span>
+              <span className="font-medium">{guide.option.label}</span>
+              <span className="block text-xs text-muted-foreground">{guide.option.hint}</span>
+            </span>
+          </label>
+        )}
         {clickForMe && guide.terms && (
           <div className="rounded-lg border px-3 py-2">
             <label className="flex items-start gap-2">
@@ -295,16 +326,17 @@ export function GuideView({
             </p>
           </div>
         )}
-        {screen.kind === 'step' && <StepCard key={screen.step.id} guide={guide} step={screen.step} next={next} acting={acting} failed={failed} onStop={stop} onCopied={markCopied} onSecret={(id, secret) => onKeys({ appId: id, secret })} />}
+        {screen.kind === 'step' && <StepCard key={screen.step.id} guide={guide} step={screen.step} next={next} acting={acting} failed={failed} onStop={stop} onCopied={markCopied} onSecret={pasted} />}
         {screen.kind === 'away' && (
           <Message
             title={`Let's get your ${guide.name} keys`}
-            text="We will point at every button you need. Start here:"
+            text={`We will point at every button you need. ${guide.startNote ? `${guide.startNote} ` : ''}Start here:`}
             action={`Open ${guide.name}`}
             detail={guide.startUrl}
             onAction={() => void browser.tabs.create({ url: guide.startUrl })}
           />
         )}
+        {screen.kind === 'side' && <Message title={screen.title} text={screen.text} />}
         {screen.kind === 'login' && (
           <Message title="Your turn: log in" text={`Please log in to ${guide.name} yourself. The guide continues afterwards.`} />
         )}

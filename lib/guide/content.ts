@@ -21,6 +21,8 @@ export function runGuide(ctx: ContentScriptContext, guides: PlatformGuide[]) {
   let path = location.pathname
   let lastAsked = 0
   let visit = Date.now()
+  // The panel's extra tick box, as last told.
+  let option = true
   // Each box is filled once, so a user who clears it can type their own.
   const autoFilled = new WeakSet<Element>()
 
@@ -61,6 +63,7 @@ export function runGuide(ctx: ContentScriptContext, guides: PlatformGuide[]) {
     }
     return guide.resolve({
       url: new URL(location.href),
+      option,
       unsaved: (label) => edited.has(norm(label)),
       pressed,
       skipped: (key) => sessionStorage.getItem(skipKey(guide, key)) !== null
@@ -83,6 +86,7 @@ export function runGuide(ctx: ContentScriptContext, guides: PlatformGuide[]) {
     const guide = guides.find((g) => g.id === message.guide)
     // Not ours: another guide on this site answers.
     if (!guide) return
+    if (message.type === 'guide:state') option = message.option
     let step = current(guide)
     if (message.type === 'guide:state') {
       if (step.field && step.autoFill && !autoFilled.has(step.field)) {

@@ -6,12 +6,14 @@ lights up on the platform's own page, and the extension does the steps that invo
 
 **Status:** Facebook works end to end on test pages and is being tried on the real site.
 YouTube (Google Cloud Client ID and Secret) works on test pages and is waiting for a first real-site run. Instagram goes through the Facebook app: it shows the same keys and gets its green tick when Facebook is connected.
+Threads is set up during the Facebook run, in the same Meta app, with its own two keys (untick "Also set up Threads" if you have no account); not yet run on the real site by the owner.
 LinkedIn Personal works on test pages and its keys were proven on the real site. TikTok (personal, a Sandbox app) works on the real developer portal, from creating the app to the saved keys.
+X (OAuth 2.0 Client ID and Secret) works on test pages built from the real console and is waiting for a first real-site run; X charges for each post.
 X is listed as "Coming soon".
 
 ## What a user does
 
-1. Click the Nany Social icon and choose **Facebook** (also covers Instagram) or **YouTube**.
+1. Click the Nany Social icon and choose **Facebook** (also covers Instagram and Threads) or **YouTube**.
 2. Follow the panel. **Blue "Clicking…"** means the extension is acting.
    **Pink "Your turn: click here"** means you are.
 3. Where a platform wants a logo, the extension adds the Nany Social one.
@@ -31,8 +33,8 @@ The app is created automatically only after they tick that they accept the platf
   profile can decode it.
 - Expired keys are removed the next time the extension runs.
 - The extension never reads or types passwords.
-- It runs only on `developers.facebook.com`, `console.cloud.google.com`, `www.linkedin.com` and
-  `developers.tiktok.com`; `www.facebook.com`, `accounts.google.com` and `www.tiktok.com` access is used to notice the login pages.
+- It runs only on `developers.facebook.com`, `console.cloud.google.com`, `www.linkedin.com`,
+  `developers.tiktok.com` and `console.x.com`; `www.facebook.com`, `accounts.google.com`, `www.tiktok.com` and `x.com` access is used to notice the login pages.
 
 ## Install from source
 
@@ -52,7 +54,7 @@ After a rebuild, reload the extension, refresh the platform's tab and reopen the
 ```bash
 corepack pnpm dev          # development build with reload
 corepack pnpm compile      # type check
-corepack pnpm test         # build, then run both browser tests
+corepack pnpm test         # build, then run all browser tests
 ```
 
 The tests need Playwright's Chromium (`npx playwright install chromium`).

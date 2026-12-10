@@ -73,8 +73,8 @@ export function nearby<T>(from: Element, find: (root: Element) => T | undefined,
   return undefined
 }
 
-export function fillField(el: HTMLInputElement | HTMLTextAreaElement, value: string, pressEnter = false) {
-  const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
+export function fillField(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, value: string, pressEnter = false) {
+  const proto = Object.getPrototypeOf(el) as object
   const setValue = Object.getOwnPropertyDescriptor(proto, 'value')!.set!
   el.focus()
   setValue.call(el, value)

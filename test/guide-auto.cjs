@@ -10,7 +10,7 @@ const perms = ['business_management', 'pages_manage_engagement', 'pages_manage_p
 const pages = {
   // A slow page: the click works, but the next screen takes 7 seconds.
   '': `<div role="button" onclick="window.clicked=Date.now(); setTimeout(()=>location.href='/apps/',7000)">My Apps</div>`,
-  '/apps': '<p>All Apps (2)</p><a href="/apps/creation/">Create App</a>',
+  '/apps': '<p>All Apps (2)</p><a href="/apps/creation/">Create App</a><a href="/apps/77/dashboard/">Someone\'s other app</a>',
   '/apps/creation': `<div id="s"></div><script>
     const s=document.getElementById('s')
     const next=(off,to)=>'<div role="button" id="n" aria-disabled="'+off+'" onclick="if(this.getAttribute(\\'aria-disabled\\')!==\\'true\\')'+to+'()">Next</div>'
@@ -63,6 +63,8 @@ const pages = {
     catch { check(false, name, (await panel.innerText('body')).replace(/\n+/g, ' | ') + ' @ ' + fb.url()) }
   }
   await panel.getByRole('button', { name: 'Facebook' }).click()
+  // Threads has its own test (threads.cjs).
+  await panel.getByLabel(/Also set up Threads/).uncheck()
   // Nothing is clicked by the test until the guide asks the user.
   await fb.waitForFunction(() => window.clicked, null, { timeout: 20000 })
   await fb.waitForTimeout(5500)
@@ -93,6 +95,8 @@ const pages = {
   await fb.goto('https://developers.facebook.com/apps/')
   await panel.reload()
   await panel.getByRole('button', { name: 'Facebook' }).click()
+  // Threads has its own test (threads.cjs).
+  await panel.getByLabel(/Also set up Threads/).uncheck()
   await panel.getByRole('button', { name: 'Stop' }).click()
   await fb.waitForTimeout(5000)
   check(!fb.url().includes('creation'), 'Stop leaves Create App to the user')

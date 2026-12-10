@@ -1,7 +1,7 @@
 // The parts of the Meta developer site that every Meta platform (Facebook, Instagram) shares:
 // the apps list, the create-app screens and the password dialog. See docs/facebook-flow.md.
 import { suggestedAppName } from '@/lib/config'
-import { button, enabled, field, labelled, labelledStart, nearby, pageHas, unambiguous } from './dom'
+import { all, button, enabled, field, labelled, labelledStart, norm, pageHas, unambiguous } from './dom'
 import { click, nextRule, waiting, wizard } from './helpers'
 import type { PageContext, Step } from './types'
 
@@ -14,6 +14,8 @@ export interface MetaFlow {
   part: number
   /** The use case to tick, and the filter that shows it. */
   useCase: { card: string; filter: string }
+  /** A second use case ticked at creation unless the user unticked the panel's box. */
+  extra?: string
 }
 
 export function passwordStep(part: number): Step | undefined {
@@ -32,7 +34,7 @@ export function passwordStep(part: number): Step | undefined {
   }
 }
 
-export function creationStep(flow: MetaFlow): Step {
+export function creationStep(flow: MetaFlow, page: PageContext): Step {
   const next = button('Next')
   const name = field('App name')
   if (name) {
@@ -58,16 +60,32 @@ export function creationStep(flow: MetaFlow): Step {
   }
 
   if (pageHas('Add use cases')) {
-    if (next && enabled(next)) {
+    const extra = page.option ? flow.extra : undefined
+    const wanted = [flow.useCase.card, ...(extra ? [extra] : [])]
+    // Cards show no ticked state, so count our presses; the page's "N use cases added" counts all.
+    const ticked = (card: HTMLElement | undefined) => !!card && (page.pressed(card.innerText)?.count ?? 0) % 2 === 1
+    const added = Number(document.body.innerText.match(/(\d+) use cases? added/)?.[1] ?? 0)
+    const only = wanted.map((name) => `"${name}"`).join(' and ')
+    if (next && enabled(next) && (!extra || added >= wanted.length)) {
       return click('use-case-next', flow.part, 'Continue', 'Click Next.', next, {
-        note: `Only "${flow.useCase.card}" should be ticked.`,
-        autoRule: nextRule('use-case')
+        note: `Only ${only} should be ticked.`,
+        autoRule: nextRule(extra ? 'use-case-extra' : 'use-case')
       })
     }
     const card = labelled('[role="button"]', flow.useCase.card)
-    if (card) return click('use-case', flow.part, 'Choose what the app does', `Click "${flow.useCase.card}".`, card, { autoRule: wizard() })
-    const filter = labelledStart('input[type="radio"]', flow.useCase.filter)
-    return click('use-case-filter', flow.part, 'Choose what the app does', `Click "${flow.useCase.filter}".`, filter, { autoRule: wizard() })
+    if (!card) {
+      const filter = labelledStart('input[type="radio"]', flow.useCase.filter)
+      return click('use-case-filter', flow.part, 'Choose what the app does', `Click "${flow.useCase.filter}".`, filter, { autoRule: wizard() })
+    }
+    const second = extra ? labelled('[role="button"]', extra) : undefined
+    // The first card, unless it is already ticked.
+    if (!ticked(card) && !(added && !ticked(second))) {
+      return click('use-case', flow.part, 'Choose what the app does', `Click "${flow.useCase.card}".`, card, { autoRule: wizard() })
+    }
+    if (second && !ticked(second)) {
+      return click('use-case-extra', flow.part, 'Add the second one', `Click "${extra}" too.`, second, { autoRule: wizard() })
+    }
+    return click('use-case', flow.part, 'Choose what the app does', `Click "${flow.useCase.card}".`, card, { autoRule: wizard() })
   }
 
   if (pageHas('Which business portfolio')) {
@@ -92,18 +110,48 @@ export function creationStep(flow: MetaFlow): Step {
 }
 
 
+/** An app this guide made before is carried on with, not duplicated. */
+function existingApp(flow: MetaFlow, page: PageContext): Step | undefined {
+  if (page.skipped('new-app')) return undefined
+  const name = norm(suggestedAppName(NAME_LIMIT))
+  const ours = all('a[href*="/dashboard"]').filter((el) => norm(el.innerText).startsWith(name))
+  const skip = { key: 'new-app', label: 'Make a new app instead' }
+  if (ours.length === 1) {
+    return click('open-app', flow.part, 'Use the app you already have', 'Click your app in the list.', ours[0], {
+      skip,
+      autoRule: { delay: 5000 }
+    })
+  }
+  if (ours.length) {
+    return click('pick-app', flow.part, 'Your turn: choose your app', `You have ${ours.length} apps with our name. Click the one you use.`, undefined, {
+      kind: 'manual',
+      skip
+    })
+  }
+  return undefined
+}
+
+/** The list can arrive after the buttons: apps are counted but not shown yet. */
+function listLoading() {
+  const count = Number(document.body.innerText.match(/All Apps \((\d+)\)/)?.[1] ?? 0)
+  return count > 0 && !all('a[href*="/apps/"]').some((el) => /\/apps\/\d+/.test(el.getAttribute('href') ?? ''))
+}
+
 /** The first screens of Meta's developer site, shared by every Meta platform. */
-export function startStep(path: string, flow: MetaFlow): Step | undefined {
+export function startStep(path: string, flow: MetaFlow, page: PageContext): Step | undefined {
   if (path === '/apps') {
+    const reuse = existingApp(flow, page)
+    if (reuse) return reuse
     const create = button('Create App')
     if (!create) return waiting(flow.part)
     return click('start', flow.part, 'Start a new app', 'Click "Create App".', create, {
       note: 'Already made your app? Click it in the list instead.',
       // Someone with an app already may prefer it, so allow time to stop.
-      autoRule: unambiguous('Create App') ? { delay: 3000 } : undefined
+      // Never by itself while the list is still empty: ours may be on it.
+      autoRule: unambiguous('Create App') && !listLoading() ? { delay: 3000 } : undefined
     })
   }
-  if (path.startsWith('/apps/creation')) return creationStep(flow)
+  if (path.startsWith('/apps/creation')) return creationStep(flow, page)
   if (/^\/apps\/\d+(\/|$)/.test(path)) return undefined
 
   const myApps = button('My Apps')

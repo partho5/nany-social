@@ -63,6 +63,10 @@ app's keys. `lib/platforms.ts` gives Instagram `via: facebook`; `components/via-
 or "Connect Facebook first" with a glowing button when not. The Facebook guide also adds `callbackUrl('instagram')` to the redirect addresses. The standalone
 guide (`lib/guide/instagram.ts`, shares Meta's screens through `lib/guide/meta.ts`) stays in the code base, unused, with `test/instagram.cjs` (not run by `pnpm test`).
 
+Threads (2026-12-10, see `docs/threads-flow.md`): `lib/guide/threads.ts`. Same Meta app, own keys. The Facebook guide runs it between the addresses and its keys
+("Also set up Threads" tick box, `PlatformGuide.option`); the Threads tile runs it alone on the saved Facebook app. `Step.keysFor` saves a second platform's keys while the guide goes on.
+The Meta guides now open an app with our name instead of creating another (`existingApp` in `meta.ts`).
+
 LinkedIn Personal (2026-12-09, see `docs/linkedin-flow.md`): `lib/guide/linkedin.ts`, one content script on all of www.linkedin.com. Journey: create app (name, company page and logo are the
 user's; privacy URL typed) → verify with the company page → add Share on LinkedIn and Sign In with LinkedIn (no Advertising API) → redirect address → keys on the Auth tab.
 The server's personal LinkedIn provider asks only `openid profile w_member_social` (changed 2026-12-09, owner's decision; LinkedIn Page keeps its 7 scopes), so no LinkedIn approval is waited for. LinkedIn Page is not built yet.
@@ -70,6 +74,13 @@ The create form, products pop-up and Auth tab were seen on the real site; the ve
 
 TikTok Personal (2026-12-10, see `docs/tiktok-flow.md`): `lib/guide/tiktok.ts`, built from the real portal and run there from "Create app" to saved keys. Sign-up / log-in pages are the user's turn, highlighted.
 Uses the app's **Sandbox** (TikTok rejects personal-use apps at review), so posts are expected to be private and videos only. No terms box (`terms` is optional): the guide accepts nothing. TikTok Business is not built.
+
+X (2026-12-10, see `docs/x-flow.md`): `lib/guide/x.ts`, built from the real console. Developer account → app → sign-in settings → the one-time
+secret pop-up; for a set-up app the guide never rotates: paste a saved secret or create a new app. Keys are the **OAuth 2.0 Client ID and Secret**: X gives new apps no OAuth 1.0a, so the
+server (`Social-Media-Manager`, `x.provider.ts`) was changed to match, keeping old keys working. Only the app the guide made is changed by itself.
+The panel states X's price per post before starting (`PlatformGuide.startNote`).
+
+Pinterest: **on hold** (owner, 2026-12-10, it needs Pinterest's app review). Not offered; see `PINTEREST.md` before resuming.
 
 **Logos** (owner's decision 2026-12-10): where a platform asks for one, the extension uploads the bundled Nany Bot logo (`lib/guide/logo.ts`, `Step.upload`); done for TikTok and LinkedIn, deliberately not YouTube (a logo forces Google's review).
 Other smoothness decisions are in `docs/smoothness-review.md`: Facebook "Show" is clicked for the user, and Facebook "Next" (app name) and YouTube "Create" (project) go by themselves after a 5 s Stop.
@@ -150,6 +161,8 @@ real site works.
 - [ ] LinkedIn Personal: owner runs it in a fresh profile (the unseen pages are listed in `docs/linkedin-flow.md`). Then LinkedIn Page, if wanted.
 - [ ] TikTok: owner adds their account and posts a test video (check whether an inbox upload can be published publicly).
 - [ ] Check on a real account whether an unpublished Facebook app's posts are visible to the public; send keys straight into Nany Social (`docs/smoothness-review.md`).
+- [ ] X: owner runs the guide in their Chrome; deploy the server change; add credits and post a test (not yet proven end to end).
+- [ ] Threads: owner runs it with a new app. Not seen on the real site: sending and accepting the tester invitation, the secret after "Show".
 - [ ] Next platforms.
 - Firefox, Edge and Safari scripts come from the template and are untested.
 

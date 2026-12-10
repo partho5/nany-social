@@ -228,3 +228,95 @@ TikTok is proven on the real site. Facebook, YouTube and LinkedIn read their key
 - [x] All tests pass with both fixes; docs
 - [x] Owner ran YouTube on the real site: the panel took the Client ID and secret by itself (2026-12-10)
 - [x] Tests that imitate the real key screens; docs
+
+## Phase 27: X (owner's request, 2026-12-10)
+Same bar as the others: seamless, keys copied into the extension by themselves, pause only for manual steps.
+
+Researched 2026-12-10 (X's current docs):
+- Console `console.x.com`. First visit: Start Building → "Start a plan" (description, use case) → New App. Credentials are shown once; regenerating cancels the old ones.
+- Pay per use: credits are bought in the console. A post costs $0.015, a post with a link $0.20.
+- Docs say **OAuth 1.0a is disabled for new apps**. The server's `x.provider.ts` signs in with OAuth 1.0a (`X_API_KEY`, `X_API_SECRET`). One docs page disagrees, so confirm on the real console.
+
+Decisions after arguing against the first plan:
+- Walk the real console before writing the guide (TikTok: the guide written from docs was wrong).
+- Do not build a guide that ends in keys the server cannot use: if a new app has no OAuth 1.0a, move the server's X sign-in to OAuth 2.0
+  (keeping 1.0a for keys that already work), and the guide collects Client ID and Client Secret instead.
+- Agreement and payment stay the user's own clicks. Secrets are read the moment they appear; fallback is paste, then regenerate.
+
+Walked 2026-12-10 on the real console: OAuth 1.0a is NOT available for apps created from December 1, 2026. The server must use
+OAuth 2.0 (Client ID + Client Secret); existing 1.0a keys keep working. See `docs/x-flow.md`.
+
+Tasks:
+- [x] Research docs and the server's X code
+- [x] Developer account (Start plan); walk create app, sign-in settings, secret pop-up, rotate, returning app
+- [x] `docs/x-flow.md`
+- [x] Server (`Social-Media-Manager`, branch `feat/ai-video-edit`, no commit or deploy): X OAuth 2.0 with refresh, 1.0a kept;
+      "either pair of keys" on the credentials page; callback page reads `code`/`state`
+- [x] Server: type-check; check the connect link and key rules with a small script
+- [x] Extension: `lib/guide/x.ts` (dev account, app, sign-in settings, secret pop-up, returning app with Rotate), drop-down filling,
+      content script, platform, permission, cost note
+- [x] Replica test from the real structure; all tests
+- [ ] Run on the real console to saved keys (owner reloads the extension and opens the panel)
+- [x] Docs, lessons
+- [x] X, owner's question: say in the panel why "Rotate" is needed and to leave "In 24 hours"
+- [ ] X, owner's real run: "Settings" and "Rotate" said "Your turn"; let them run by themselves on every visit, with a test
+- [ ] X: remove "Rotate" (X refused it with a 409 on the owner's run). A set-up app offers "Make a new app for me" or a paste box; tests, docs
+- [x] X: no Rotate highlight (owner); a set-up app offers a paste box or a new app
+
+## Phase 28: Pinterest (owner's request, 2026-12-10), ON HOLD: see `PINTEREST.md`
+Goal: from zero to App ID and App secret key saved in the extension by themselves.
+
+Known now (official docs and the real portal, `docs/pinterest-flow.md`):
+- Needs a **business** account, verified email, Developer Terms. The owner's login is personal: the first screen stops there.
+- Keys appear only after Pinterest approves the app request (Trial access). The flow has a wait in the middle.
+- Trial keys cannot publish public Pins. That needs Standard access (video of the sign-in, then review).
+
+Technical direction:
+- `lib/guide/pinterest.ts`, content script on developers.pinterest.com only; step worked out from the page, no counter.
+- Account, terms, "Continue" on the business page, sending the request: the user's clicks. Typing the form and the redirect address: the guide's.
+- Keys: read on the app's page; secret fallback is "show", then the paste box. Never reset an existing secret.
+- Redirect address `callbackUrl('pinterest')`; privacy link `config.privacyUrl`.
+
+Not to do / pitfalls (from `docs/lessons-learned.md`):
+- No guide screen written from docs alone: every selector comes from the real page, masked when it shows keys.
+- App name must not contain "Pinterest". Recognise our app by its ID, never create a second one after a retry.
+- "Waiting for approval" is its own screen with plain words, not a spinner or a dead end.
+- Country subdomains (xx.pinterest.com) exist for sign-in. Say the posting limit before the person starts.
+- Automatic only when exactly one element matches; one step id per retry.
+
+Tasks:
+- [x] Research docs, walk the first real screens, read the server's Pinterest code
+- [x] `docs/pinterest-flow.md` (seen / from docs)
+- [x] Guide for the screens seen (account), platform, content script, permission, start and finish notes, test
+- [x] Server: keep the new refresh token Pinterest returns; plain message for the Trial posting refusal
+- Later: Owner: business account (manual)
+- Later: Walk: app request form, pending state, app page, redirect address, keys; finish the guide and test
+- Later: Run on the real site to saved keys; lessons, AGENTS, README
+- [x] Save the plan in `PINTEREST.md`; take Pinterest out of the picker, permissions and test run
+
+## Phase 29: Threads (owner's request, 2026-12-10)
+Check first: how much extra work, given Facebook is done. Answer: small.
+- Same Meta app: add the use case "Access the Threads API". No app review for accounts invited as Threads testers.
+- Server (`threads.provider.ts`) needs no change: `THREADS_APP_ID` / `THREADS_APP_SECRET`, callback `callbackUrl('threads')`,
+  permissions `threads_basic`, `threads_content_publish`, `threads_manage_replies`, `threads_manage_insights`.
+
+Plan: the user's existing app (or a new one) → add the use case → 3 permissions → redirect address → invite own account as tester
+(accepted by the user on Threads, before the keys) → Threads app ID and secret ("Show", password) read into the extension.
+Avoid: a second content script on developers.facebook.com; changing an app the user did not choose; keys step before the tester step;
+reading the Facebook app ID/secret instead of the Threads ones.
+
+Owner confirmed (2026-12-10):
+- One Facebook run does Facebook, Instagram and Threads on one app; Threads keys are collected in the same run.
+- Existing app: reuse it, add only what is missing (saved app ID, then our app name; several: the user picks, or makes a new one).
+- No Threads account: skip (a tick box "Also set up Threads", on by default). Test with a new app.
+- Threads tile: connected with its own keys; "Add Threads" when Facebook is done without it.
+
+Tasks:
+- [x] Docs, server code, real screens (read-only): permissions, settings, use-case list, roles pop-up
+- [x] New test app on the real site: both use cases at creation or after; does saving need the Uninstall/Delete addresses
+- [x] Panel: option tick box, keys saved for a second platform, side page (Threads invite)
+- [x] `lib/guide/threads.ts`; Facebook guide includes it; reuse an existing app instead of creating
+- [x] Threads tile
+- [x] Replica tests; all tests
+- [x] `docs/threads-flow.md`, AGENTS, README, lessons
+- [ ] Owner runs it to saved keys

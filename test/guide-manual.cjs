@@ -74,6 +74,8 @@ const pages = {
   console.log('  platforms:', (await panel.locator('main button').allInnerTexts()).map((t) => t.replace(/\n+/g, ' ')).join(' / '))
   await panel.screenshot({ path: out + '/picker.png' })
   await panel.getByRole('button', { name: 'Facebook' }).click()
+  // Threads has its own test (threads.cjs).
+  await panel.getByLabel(/Also set up Threads/).uncheck()
   await panel.getByLabel('Click for me').uncheck()
   await expect('elsewhere: address shown', 'https://developers.facebook.com/')
   const opened = ctx.waitForEvent('page')
@@ -103,6 +105,8 @@ const pages = {
   await panel.getByRole('button', { name: 'All platforms' }).click()
   await expect('back to list', 'Where do you want to start?')
   await panel.getByRole('button', { name: 'Facebook' }).click()
+  // Threads has its own test (threads.cjs).
+  await panel.getByLabel(/Also set up Threads/).uncheck()
   await fb.evaluate(() => screen2()); await expect('use case filter', 'Click "Content management".')
   await fb.evaluate(() => screen3()); await expect('business (curly apostrophe)', 'want to connect a business portfolio yet')
   await fb.evaluate(() => screen6()); await expect('create', 'accepts the Meta Platform Terms')
@@ -173,6 +177,8 @@ const pages = {
   await go('/apps/1/settings/basic/?odd=1')
   await fb.locator('#p').fill('https://example.com/privacy'); await fb.getByText('Save changes').click()
   await panel.getByRole('button', { name: 'Facebook' }).click()
+  // Threads has its own test (threads.cjs).
+  await panel.getByLabel(/Also set up Threads/).uncheck()
   await panel.getByLabel('Click for me').uncheck()
   await expect('odd: show secret', 'Click "Show" next to App secret')
   await fb.getByText('Show', { exact: true }).click()
